@@ -4,9 +4,9 @@ Carribrary Server is free to use and is currently a public preview. Support is p
 
 ## Get started
 
-1. Download the installer for your computer from the [2.0.63 preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.63-preview).
+1. Download the installer for your computer from the [2.0.64 preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.64-preview).
 2. Follow the [installation guide](home-library-native/INSTALLER-GUIDE.txt). Most people do not need to download or build source code.
-3. Open Help in Carribrary for step-by-step setup and everyday tasks. The [installed 2.0.63 help guide](Carribrary-Help-2.0.63.md) is also available here.
+3. Open Help in Carribrary for step-by-step setup and everyday tasks. The [installed 2.0.64 help guide](Carribrary-Help-2.0.64.md) is also available here.
 4. Before updating or testing recovery, create and verify a complete backup and keep a copy on another device.
 
 ## Try the temporary public demo
