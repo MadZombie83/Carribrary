@@ -46,7 +46,7 @@ A headless Pi has no local browser. Use the SSH instructions in [ADVANCED-OPERAT
 
 The public address has no `:8443` suffix. Native Android separately uses its configured phone port, normally TCP 7443; follow pairing/remote instructions in Help. Never forward 4173, 4174 or 7445. The private Android certificate is trusted through pairing; it is not the browser certificate.
 
-Do not enable this managed proxy beside another proxy using the same ports. It does not configure two servers behind one proxy or bypass internet-provider restrictions. Existing manually managed Caddy deployments use the separate advanced guide and `Caddyfile.example`; their router rules differ. Changing the hostname does not automatically update saved native phone addresses.
+Do not enable this managed proxy beside another proxy using the same ports. For multiple Carribrary libraries, use Settings & Tools → System & Advanced → Libraries & network and follow its host/join instructions instead of enabling a second independent proxy. It cannot bypass internet-provider restrictions. Existing manually managed Caddy deployments use the separate advanced guide and `Caddyfile.example`; their router rules differ. Changing the hostname does not automatically update saved native phone addresses.
 
 ## Update and recover
 

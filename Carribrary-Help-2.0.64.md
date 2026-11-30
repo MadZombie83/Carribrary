@@ -128,7 +128,7 @@ Stop the server before updating it. Do not start several copies against one libr
 4. On Android open Google Play and update Carribrary when an update is available. Do not clear phone storage. Use official updates; do not uninstall or clear app data just to update.
 5. Reopen or refresh browser apps. Check books, borrowers, loans and paired devices.
 
-2.0.64 uses library format 7 and credential format 2. It saves a private pre-upgrade library snapshot. Earlier programs cannot safely open the new library; program-only rollback currently accepts 2.0.64 only. Complete data recovery is separate. There is no automatic update feed.
+2.0.64 uses library format 7 and credential format 2. It saves a private pre-upgrade library snapshot. Earlier programs cannot safely open the new library; program-only rollback currently accepts 2.0.64 only. Complete data recovery is separate. The administrator dashboard checks official GitHub releases and can show an update notice. It never installs an update automatically. See Server update notices for the manual check and privacy details.
 
 ## The three connection addresses
 

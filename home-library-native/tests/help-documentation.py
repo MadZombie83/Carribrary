@@ -56,3 +56,15 @@ assert '7=>patch>=53&&patch<='+version.split('.')[-1]+',' in (root/'server/Recov
 label=(root/'installer/Recover-Previous.ps1').read_text()
 assert 'Supported program versions: '+version+' only (library format 7)' in label
 print('PASS Quick Start title/header/recovery guidance and Windows recovery allowlist match the current release')
+
+# Current customer entry points and update instructions must agree with the release.
+repo=root.parent
+for name in ['README.md','SUPPORT.md']:
+ text=(repo/name).read_text()
+ assert 'releases/tag/v'+version+'-preview' in text, name+' must link the current installer release'
+ assert 'Carribrary-Help-'+version+'.md' in text, name+' must link current Help'
+for label,tag in re.findall(r'\[([^\]]+)\]\(https://github.com/MadZombie83/Carribrary/releases/tag/v([^)]*)\)',(repo/'README.md').read_text()):
+ if 'preview' in label.lower():assert tag.removesuffix('-preview') in label,'Download label and destination disagree'
+assert 'There is no automatic update feed.' not in body
+assert 'Server update notices' in body
+print('PASS current download labels, support links and update-notice instructions agree')

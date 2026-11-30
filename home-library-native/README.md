@@ -45,17 +45,12 @@ Older release notes and older versioned Help files are historical records, not c
 
 Developer/tester work follows [FEATURE-FREEZE.md](FEATURE-FREEZE.md), [documentation coverage](distribution/DOCUMENTATION-AUDIT-2.0.53.md) and the release validation/checklist. These records are separate from everyday installation and Help.
 
-## 2.0.64 source change
+## Recent source changes
 
-One shared JSON transport (`server/wwwroot/api-client.js`) now serves the borrower account, kiosk,
-self-service and reading pages instead of four drifting copies. Each surface keeps its own error
-wording and request behaviour; Help text, permissions and library format 7 are unchanged. See
-[release notes](distribution/RELEASE-2.0.64.md).
+- **2.0.64:** Android batch camera controls keep Close outside the preview; an optional automatic ISBN lookup switch remembers the phone's preference. Keyboard/HID scanners can submit a batch ISBN with Enter. Physical device tests are still needed.
+- **2.0.63:** Generic, reciprocal Windows Shared HTTPS setup lets the app already running Caddy host another app. Existing pairings and hosting roles are preserved.
+- **Earlier previews:** Shared browser API handling, guided independent-library setup and household reader PWA installation remain included.
 
-## 2.0.60 source changes
-
-The illustrated Quick Start release labels now stay synchronized with Help. Windows program-only recovery accepts the documented current 2.0.60 cohort instead of the stale 2.0.53 rule. Regression checks cover version consistency, recovery safeguards and responsive guide layout. Matching 2.0.60 preview installers are published on the official GitHub Releases page.
-
-## 2.0.60 source update
-
-Libraries & network guides separate libraries on one computer or another computer through one public entry. Household readers can install their personal-link PWA. See [release notes](distribution/RELEASE-2.0.64.md) and [validation](distribution/VALIDATION-2.0.64.md), including device acceptance and additional-library recovery limits. No new installers are included in a source download.
+See the [current release notes](distribution/RELEASE-2.0.64.md) and
+[validation](distribution/VALIDATION-2.0.64.md) for completed checks and remaining
+acceptance tests. Source downloads do not install or update a running server.

@@ -4,7 +4,7 @@ For a server owner or technical helper. Ordinary librarian tasks use Help in the
 
 ## Data and compatibility
 
-Current library format is **7** and administrator credential format **2**. Program-only rollback currently permits 2.0.64; older programs reject or discard new fields. Guided Complete Backup Recovery accepts supported format-4 sources 2.0.43/44, format-5 2.0.45/46, format-6 2.0.47–52, and format-7 2.0.60, subject to platform/key protection. Prefer a verified portable complete archive made by the current version.
+Current library format is **7** and administrator credential format **2**. Program-only rollback currently permits 2.0.64; older programs reject or discard new fields. Guided Complete Backup Recovery accepts supported format-4 sources 2.0.43/44, format-5 2.0.45/46, format-6 2.0.47–52, and format-7 2.0.53–2.0.64, subject to platform/key protection. Prefer a verified portable complete archive made by the current version.
 
 New complete archives are portable format 2. Legacy format-1 Windows archives remain tied to the original Windows machine. Borrower vaults require their own private passphrase/recovery code even inside a complete backup. A private archive contains server identity/key material; do not share it or send it to support. Protect the password separately.
 
@@ -131,4 +131,4 @@ Account information deletion removes current owned data and obsolete card/PIN re
 
 ## Additional libraries (2.0.60)
 
-Use the locally authenticated Libraries & network wizard before editing proxy files. It creates isolated sibling data folders, not collections in the same database. The main process supervises additional instances; each library must be backed up separately. Only the first computer accepts router 80/443. Other computers use an explicitly exported credential file, pinned TLS and their existing public listener; native Android keeps its independent phone port. See the current Help and RELEASE-2.0.60.md. Existing manually managed Caddy configurations are not rewritten.
+Use the locally authenticated Libraries & network wizard before editing proxy files. It creates isolated sibling data folders, not collections in the same database. The main process supervises additional instances; each library must be backed up separately. Only the first computer accepts router 80/443. Other computers use an explicitly exported credential file, pinned TLS and their existing public listener; native Android keeps its independent phone port. See the current Help topic Libraries & network and the historical distribution/RELEASE-2.0.60.md implementation notes. Existing manually managed Caddy configurations are not rewritten.

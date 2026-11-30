@@ -18,7 +18,7 @@ See [demo instructions and feedback](TESTING-DEMO.md), including phone Home-scre
 
 ## Install
 
-Download the free server installer from the [2.0.60 public preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.64-preview): Windows EXE, Linux x86_64 Flatpak, or Pi ARM64 DEB. This is a testing release; make a complete backup before updating an existing library. The optional Android librarian companion is planned as a one-time US$15 Google Play purchase and is not yet publicly available. No Android APK or AAB is distributed here. Borrowers use their free browser/PWA link. iPhone librarians use the hosted Safari companion.
+Download the free server installer from the [2.0.64 public preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.64-preview): Windows EXE, Linux x86_64 Flatpak, or Pi ARM64 DEB. This is a testing release; make a complete backup before updating an existing library. The optional Android librarian companion is planned as a one-time US$15 Google Play purchase and is not yet publicly available. No Android APK or AAB is distributed here. Borrowers use their free browser/PWA link. iPhone librarians use the hosted Safari companion.
 
 Most users do not need source code or build tools. Follow [installation instructions](home-library-native/INSTALLER-GUIDE.txt), then Help in the app.
 
@@ -30,7 +30,7 @@ Carribrary-owned code is **source-available proprietary software**, not open sou
 
 Current public preview: **2.0.64-preview**, with verified owner-built Windows, Flatpak and Raspberry Pi installers on the release page. See [current Help](Carribrary-Help-2.0.64.md), [release details](home-library-native/distribution/RELEASE-2.0.64.md) and [validation](home-library-native/distribution/VALIDATION-2.0.64.md). This is not the final stable launch or a Google Play release. Keep a verified portable complete backup on another device before updating. Each independent library needs its own backup.
 
-This preview adds guided **Libraries & network** setup for independent libraries on one computer or separate computers, plus an installable **household reader PWA**. Windows/Pi/iPhone and outside-network acceptance remain ongoing. Managed-slot complete recovery still needs assistance; see the documented limits before restoring.
+Recent previews include guided **Libraries & network** setup, an installable **household reader PWA**, and Windows **Shared HTTPS** for apps using one Caddy host. The 2.0.64 source improves Android batch scanning and optional automatic ISBN lookup. Physical device checks remain ongoing; see validation for completed checks and remaining tests. Managed-slot complete recovery still needs assistance; see the documented limits before restoring.
 
 ## Questions and bug reports
 
@@ -38,7 +38,7 @@ Use [Discussions](https://github.com/MadZombie83/Carribrary/discussions) for set
 
 ## Developers and testers
 
-[Current validation](home-library-native/distribution/VALIDATION-2.0.64.md) records completed checks; use the [Shared HTTPS testing checklist](home-library-native/distribution/VALIDATION-2.0.64.md) for remaining real-device tests.
+[Current validation](home-library-native/distribution/VALIDATION-2.0.64.md) records completed checks; use the [release validation and remaining tests](home-library-native/distribution/VALIDATION-2.0.64.md) for remaining real-device tests.
 
 [Build source](home-library-native/BUILD-LOCALLY.md) or follow [Android test instructions](home-library-native/distribution/ANDROID-TESTING.md). Extract a source download to a new folder; do not merge it into installed programs or old build folders. Keep keys, library data and private configuration out of Git. Older Help/release files are historical records, not current setup directions.
 

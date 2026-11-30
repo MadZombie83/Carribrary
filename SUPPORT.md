@@ -40,15 +40,18 @@ For another library, open Settings & Tools → System & Advanced → Libraries &
 
 Household readers open their personal link, then This device → Install reader app. Borrowers keep Account → This device. iPhone users follow Safari’s Add to Home Screen instructions. Remembering a personal link is optional; use Forget saved reading link on a shared device.
 
-For testing, use the [current device checklist](home-library-native/distribution/DEVICE-CHECKLIST-2.0.60.md). Older versioned Help and release documents are historical; use the guide matching your installed version.
+For testing, use the [baseline device checklist (2.0.60)](home-library-native/distribution/DEVICE-CHECKLIST-2.0.60.md). Older versioned Help and release documents are historical; use the guide matching your installed version.
 
 
-## Testing the 2.0.63 source
+## Testing the current preview
 
-Use [2.0.63 Help](Carribrary-Help-2.0.63.md) and the
-[Shared HTTPS validation notes](home-library-native/distribution/VALIDATION-2.0.63.md)
-when testing a locally built 2.0.63 package. Its server installers are published.
-For two apps on one Windows computer, open **Public sharing setup → Shared HTTPS**
-on the local dashboard. The app already running Caddy can keep hosting.
+Use [2.0.64 Help](Carribrary-Help-2.0.64.md) and the
+[2.0.64 validation notes](home-library-native/distribution/VALIDATION-2.0.64.md).
+Windows, Flatpak and Pi server installers are published. Android previews are
+for invited testing; there is no public APK download. Physical camera and
+Bluetooth/USB scanner checks remain pending.
 
-For locally built 2.0.64 Android previews, use [2.0.64 Help](Carribrary-Help-2.0.64.md) and [scanner validation notes](home-library-native/distribution/VALIDATION-2.0.64.md).
+For two apps on one Windows computer, open **Settings & Tools → System & Advanced
+→ Public sharing setup → Shared HTTPS** on the local dashboard. The app already
+running Caddy can keep hosting. See [Shared HTTPS validation](home-library-native/distribution/VALIDATION-2.0.63.md)
+for the earlier routing checks retained by this release.
