@@ -4,14 +4,17 @@ Requires reportlab and Pillow. Never starts or changes an installed library.
 from pathlib import Path
 from html.parser import HTMLParser
 from xml.sax.saxutils import escape
-import re
+import sys
 from PIL import Image as PILImage
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, KeepTogether, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.colors import HexColor
 root=Path(__file__).resolve().parents[2];project=root/'home-library-native'
-full_version=re.search(r'Version="([^"]+)"',(project/'server/SetupStatus.cs').read_text())[1]
-version=full_version.removesuffix('-preview')
+sys.path.insert(0,str(project/'scripts'))
+from release_version import read_release
+release=read_release()
+full_version=release.full
+version=release.base
 out=root/'output/pdf'/f'Carribrary-Quick-Start-{version}.pdf';out.parent.mkdir(parents=True,exist_ok=True)
 class Guide(HTMLParser):
  def __init__(self):super().__init__();self.main=False;self.tag=None;self.text=[];self.blocks=[];self.list_count=0;self.in_ol=False

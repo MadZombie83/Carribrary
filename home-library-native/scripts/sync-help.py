@@ -1,14 +1,16 @@
 """Synchronize user help for every release; --check validates without writing."""
 from pathlib import Path
 import json,re,sys,subprocess
+from release_version import read_release
 root=Path(__file__).resolve().parents[1]
 source=root/'assets/help.json';data=json.loads(source.read_text())
-full_version=re.search(r'Version="([^"]+)"',(root/'server/SetupStatus.cs').read_text())[1]
-version=re.search(r'Version="([^"]+)"',(root/'server/SetupStatus.cs').read_text())[1].removesuffix('-preview')
+release=read_release()
+full_version=release.full
+version=release.base
 assert data.get('release')==version,'Update the help release and topics for this release.'
 recovery_rule="return $Version -match '^"+re.escape(version)+"(?:[.+-].*)?$'"
 assert recovery_rule in (root/'installer/Recovery.Core.ps1').read_text(),'Review program-recovery compatibility for this release.'
-patch=version.split('.')[-1]
+patch=str(release.patch)
 assert '7=>patch>=53&&patch<='+patch+',' in (root/'server/RecoveryCompatibility.cs').read_text(),'Review complete-backup compatibility for this release.'
 assert any('Deleting' in t['title'] and 'account' in t['title'] for t in data['topics'])
 about=next(t for t in data['topics'] if t['title'].startswith('About Carribrary:'))

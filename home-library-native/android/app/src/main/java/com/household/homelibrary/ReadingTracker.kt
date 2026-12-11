@@ -17,12 +17,13 @@ private val readingStatuses=linkedMapOf("want" to "Want to read","reading" to "C
 @Composable fun ReadingTracker(state:JSONObject,api:NativeApi,search:String,enabled:Boolean,error:String,onChange:(String,JSONObject,()->Unit)->Unit,onShare:(String)->Unit){
  val readers=state.optJSONArray("readers")?.objects()?:emptyList();val entries=state.optJSONArray("readingEntries")?.objects()?:emptyList();val books=state.optJSONArray("books")?.objects()?:emptyList();val borrowers=state.optJSONArray("borrowers")?.objects()?:emptyList()
  var selected by remember{mutableStateOf(api.preference("reader",""))};val reader=readers.find{it.optString("id")==selected}?:readers.firstOrNull()?:JSONObject();val readerId=reader.optString("id")
- var filter by remember{mutableStateOf("tbr")};var mode by remember{mutableStateOf("")};var entry by remember{mutableStateOf(JSONObject())};var profileName by remember{mutableStateOf("")};var linkedBorrower by remember{mutableStateOf("")}
+ var filter by remember{mutableStateOf("tbr")};var mode by remember{mutableStateOf("")};var entry by remember{mutableStateOf(JSONObject())};var profileName by remember{mutableStateOf("")};var linkedBorrower by remember{mutableStateOf("")};var fccShare by remember{mutableStateOf(false)}
  var detail by remember{mutableStateOf<JSONObject?>(null)};var currentPage by remember{mutableStateOf("0")};var totalPages by remember{mutableStateOf("0")}
  var copyId by remember{mutableStateOf("")};var status by remember{mutableStateOf("want")};var started by remember{mutableStateOf("")};var finished by remember{mutableStateOf("")};var rating by remember{mutableStateOf(0)};var notes by remember{mutableStateOf("")}
  fun edit(bookId:String){val old=entries.find{it.optString("readerId")==readerId&&it.optString("copyId")==bookId};copyId=bookId;entry=old?:JSONObject();status=old?.optString("status")?:"want";started=old?.optString("startedDate")?:"";finished=old?.optString("finishedDate")?:"";rating=old?.optInt("rating")?:0;notes=old?.optString("notes")?:"";currentPage=(old?.optInt("currentPage")?:0).toString();totalPages=(old?.optInt("totalPages")?:0).toString();mode="entry"}
  PhoneSectionHeading("Reading tracker","Household-managed TBR and reading history. Borrower account reading stays encrypted and private.")
  ReadingMenu("Reader",readerId,readers.map{it.optString("id") to (it.optString("name")+if(it.optString("borrowerId").isNotBlank())" (borrower)" else "")}){selected=it;api.savePreference("reader",it)}
+ if(reader.optString("borrowerId").isBlank())OutlinedButton(enabled=enabled,onClick={fccShare=true},modifier=Modifier.fillMaxWidth()){Text("Share with FCC")}
  FlowRow{TextButton(enabled=enabled,onClick={profileName="";linkedBorrower="";mode="addReader"}){Text("Add reader / borrower")};if(readerId.isNotBlank()){TextButton(enabled=enabled,onClick={profileName=reader.optString("name");linkedBorrower=reader.optString("borrowerId");mode="renameReader"}){Text("Edit reader")};TextButton(enabled=enabled,onClick={mode="deleteReader"}){Text("Delete reader",color=MaterialTheme.colorScheme.error)};TextButton(enabled=enabled,onClick={onShare(readerId)}){Text("Personal link / QR")}}}
  if(readerId.isBlank())PhoneEmptyState("Who is reading?","Add a household reader to start a reading list. This is separate from borrower sign-in accounts.")
  val personal=entries.filter{it.optString("readerId")==readerId}
@@ -51,6 +52,7 @@ private val readingStatuses=linkedMapOf("want" to "Want to read","reading" to "C
   if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error)
   TextButton(onClick={mode=""}){Text("Close")}
  }}}
+ if(fccShare&&readerId.isNotBlank())ReaderFccShareDialog(api,readerId){fccShare=false}
 }
 @Composable private fun ReadingMenu(label:String,value:String,items:List<Pair<String,String>>,onSelect:(String)->Unit){var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true}){Text("$label: "+(items.find{it.first==value}?.second?:"Choose"))};DropdownMenu(expanded=open,onDismissRequest={open=false}){items.forEach{(id,name)->DropdownMenuItem(text={Text(name)},onClick={open=false;onSelect(id)})}}}}
 @Composable fun ReadingShareDialog(api:NativeApi,readerId:String,onClose:()->Unit){

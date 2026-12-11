@@ -5,13 +5,12 @@ import tempfile,shutil,subprocess,runpy,sys,configparser
 from unittest.mock import patch
 root=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='carribrary-layout-test-') as temp:
- copy=Path(temp)/'source';copy.mkdir()
- for name in ['linux','assets','licenses','distribution']:
-  shutil.copytree(root/name,copy/name)
- (copy/'server').mkdir();shutil.copy2(root/'server/SetupStatus.cs',copy/'server/SetupStatus.cs')
- shutil.copy2(root/'THIRD-PARTY-NOTICES.txt',copy/'THIRD-PARTY-NOTICES.txt')
- shutil.copy2(root/'ADVANCED-OPERATIONS.md',copy/'ADVANCED-OPERATIONS.md')
- shutil.copy2(root/'LICENSE.txt',copy/'LICENSE.txt')
+ copy=Path(temp)/'source'
+ ignore=shutil.ignore_patterns('release','.build-cache','bin','obj','build','.gradle','__pycache__','local.properties','*.apk','*.aab','*.exe','*.flatpak','*.deb')
+ shutil.copytree(root,copy,ignore=ignore)
+ version=(copy/'VERSION').read_text().strip();base=version.split('-')[0]
+ shutil.copy2(root.parent/f'Carribrary-Help-{base}.md',copy.parent/f'Carribrary-Help-{base}.md')
+ sys.path.insert(0,str(copy/'linux'))
  for target in ['linux-x64','linux-arm64']:
   p=copy/'release'/target;p.mkdir(parents=True);(p/'HomeLibrary.Server').write_text('mock payload; not executable')
  calls=[]
@@ -19,7 +18,7 @@ with tempfile.TemporaryDirectory(prefix='carribrary-layout-test-') as temp:
   calls.append(args)
   if 'compose' in args or any('appstreamcli-compose' in str(a) for a in args):
    p=copy/'release/linux-packages/flatpak/files/share/app-info/xmls/flatpak.xml.gz';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'mock metadata')
-  return subprocess.CompletedProcess(args,0)
+  return subprocess.CompletedProcess(args,0,stdout='',stderr='')
  with patch.object(sys,'argv',['build-packages.py']),patch('subprocess.run',command):runpy.run_path(str(copy/'linux/build-packages.py'),run_name='__main__')
  flat=copy/'release/linux-packages/flatpak';pi=copy/'release/linux-packages/pi'
  for base in [flat/'files/share/applications',pi/'usr/share/applications']:

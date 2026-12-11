@@ -1,12 +1,12 @@
 # Feature freeze — 2026-10-30
 
-The owner has frozen feature additions for Carribrary's current 2.0.53 feature set.
+The owner has frozen feature additions for Carribrary's current 2.0.67 feature set.
 
 Allowed work: accurate Help, documentation accessibility, regression and real-device testing, security and correctness fixes, compatibility, recovery/installation validation, and release preparation. Preserve working behavior and safeguards.
 
 Do not implement backlog ideas, add integrations or expand the product without the owner's explicit approval to reopen feature scope. Earlier briefs and roadmap suggestions remain historical direction; they are not permission to add features during this freeze.
 
-A passing build is not public-release approval. Outstanding hardware, printed-card, kiosk, platform/package and store checks remain as documented. Documentation-only revisions may retain version 2.0.53; use separate work folders and do not overwrite earlier handoffs.
+A passing build is not public-release approval. Outstanding hardware, printed-card, kiosk, platform/package and store checks remain as documented. Documentation-only revisions may retain version 2.0.67; use separate work folders and do not overwrite earlier handoffs.
 
 ## Approved 2.0.54 scope — 2026-11-01
 
@@ -29,3 +29,6 @@ Synchronize illustrated Quick Start labels with Help; repair the stale Windows p
 
 ## 2.0.60 explicit owner scope exception
 Owner requested GUI hosting for both additional computers and independent libraries on one computer, then installation of household readers' personal-link PWA. Limit this iteration to those workflows and their safety, documentation and regression requirements. Do not modify a live router, installed library or phone pairing in the development workspace. Installer builds remain owner-operated.
+
+## Later owner-directed preview work
+Owner-directed preview work continued through 2.0.67. See distribution/RELEASE-2.0.67.md and the current Help for the current scope. New unrelated features remain frozen unless the owner approves them.

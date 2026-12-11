@@ -31,6 +31,12 @@ public static class ReaderLinkTests {
   Bad(()=>links.Claim(code,"https://books.example","Again",store,accounts),401);
   var secondCode=Obj(links.IssueCode(readerTwo,"https://books.example",store)).GetProperty("code").GetString()!;
   var claimedTwo=Obj(links.Claim(secondCode,"https://books.example","Friend FCC",store,accounts));var tokenTwo=claimedTwo.GetProperty("token").GetString()!;var linkTwo=claimedTwo.GetProperty("linkId").GetString()!;
+  var household=JsonSerializer.Deserialize<ReaderProfile>(Change("addReader",new{name="Household Only"}),Library.Json)!;
+  var householdCode=Obj(links.IssueCode(household.Id,"https://books.example",store)).GetProperty("code").GetString()!;
+  var householdClaim=Obj(links.Claim(householdCode,"https://books.example","Household FCC",store,accounts));var householdToken=householdClaim.GetProperty("token").GetString()!;
+  Check(links.Resolve(householdToken)?.ReaderId==household.Id,"household profile without an account can claim a code");
+  var householdState=Obj(links.State(links.Resolve(householdToken)!,store,"https://books.example"));
+  Check(householdState.GetProperty("readerName").GetString()=="Household Only"&&householdState.GetProperty("loans").GetArrayLength()==0&&householdState.GetProperty("holds").GetArrayLength()==0,"household link stays scoped to reading only");
   var a=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example"));
   var b=Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example"));
   Check(a.GetProperty("entries").GetArrayLength()==1&&a.GetProperty("entries")[0].GetProperty("title").GetString()=="Matilda","first reader sees only own current loan");
@@ -85,6 +91,7 @@ public static class ReaderLinkTests {
   using(var db=new SqliteConnection("Data Source="+Path.Combine(dir,"reader-links.sqlite"))){db.Open();using var update=db.CreateCommand();update.CommandText="UPDATE link_codes SET expires=0 WHERE used=0";update.ExecuteNonQuery();}
   Bad(()=>links.Claim(expiryCode,"https://books.example","Late",store,accounts),401);
   links.Revoke(readerOne,linkOne);Check(links.Resolve(tokenOne)?.Revoked==1&&links.Resolve(tokenTwo)?.ReaderId==readerTwo,"revocation is per reader link");
+  links.Revoke(household.Id,householdClaim.GetProperty("linkId").GetString()!);Check(links.Resolve(householdToken)?.Revoked==1,"household link revokes");
   Bad(()=>links.State(links.Resolve(tokenOne)!,store,"https://books.example"),401);
   Check(Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example")).GetProperty("readerName").GetString()=="Friend Reader","other household-style link stays intact");
   using(var restarted=new ReaderLinkStore(dir)){Check(restarted.Resolve(tokenTwo)?.ReaderId==readerTwo,"link survives server restart");var persisted=Obj(restarted.State(restarted.Resolve(tokenTwo)!,store,"https://books.example"));Check(persisted.GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==25,"progress persists");}

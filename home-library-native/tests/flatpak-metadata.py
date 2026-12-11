@@ -1,12 +1,14 @@
 from pathlib import Path
 import importlib.util
-import re
+import sys
 import xml.etree.ElementTree as ET
 root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'scripts'))
+from release_version import read_release
 spec=importlib.util.spec_from_file_location('flatpak_metadata',root/'linux/flatpak_metadata.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 template=(root/'linux/flatpak/com.household.HomeLibrary.metainfo.xml').read_text()
-version=re.search(r'Version="([^"]+)"',(root/'server/SetupStatus.cs').read_text())[1]
+version=read_release().full
 # Simulate an unchanged old template while a future server is packaged.
 for current in [version,'2.0.62-preview']:
  document=ET.fromstring(module.render_metainfo(template,current,'2026-11-04'))

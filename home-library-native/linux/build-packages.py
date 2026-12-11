@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Package already-published Linux payloads; no system installation or root required."""
-import os, pathlib, shutil, subprocess, argparse, re
+import os, pathlib, shutil, subprocess, argparse, sys
 from PIL import Image
 from flatpak_metadata import render_metainfo
 root=pathlib.Path(__file__).resolve().parents[1]
-version=re.search(r'Version="([^"]+)"',(root/'server/SetupStatus.cs').read_text())[1]
+sys.path.insert(0,str(root/'scripts'))
+from release_version import read_release
+from version import check_versions
+release=read_release();version=release.full
 parser=argparse.ArgumentParser();parser.add_argument('--only',choices=['all','flatpak','pi'],default='all');parser.add_argument('--output-dir',default=None);options=parser.parse_args();only=options.only
+errors=check_versions()
+if errors:raise SystemExit('Version check failed:\n'+'\n'.join(' - '+error for error in errors))
 output=pathlib.Path(options.output_dir).expanduser().resolve() if options.output_dir else root.parent
 output.mkdir(parents=True,exist_ok=True)
 stage=root/'release/linux-packages'
@@ -46,7 +51,7 @@ if only in ['all','pi']:
  if deb.exists():shutil.rmtree(deb)
  tree(root/'release/linux-arm64',deb/'opt/home-library/server')
  control=deb/'DEBIAN';control.mkdir()
- (control/'control').write_text(f'Package: home-library-server\nVersion: {version.replace("-preview","~preview")}\nArchitecture: arm64\nMaintainer: Chezburber Studios <chezburbermerch@gmail.com>\nSection: misc\nPriority: optional\nRecommends: xdg-utils\nDepends: adduser, pkexec, libc6 (>= 2.35), libgcc-s1, libstdc++6, zlib1g, libssl3 | libssl3t64, libicu72 | libicu76 | libicu74 | libicu78 | libicu80\nDescription: Household library server and Android companion API\n Self-contained ASP.NET Core and SQLite server for 64-bit Raspberry Pi OS.\n')
+ (control/'control').write_text(f'Package: home-library-server\nVersion: {release.deb_version}\nArchitecture: arm64\nMaintainer: Chezburber Studios <chezburbermerch@gmail.com>\nSection: misc\nPriority: optional\nRecommends: xdg-utils\nDepends: adduser, pkexec, libc6 (>= 2.35), libgcc-s1, libstdc++6, zlib1g, libssl3 | libssl3t64, libicu72 | libicu76 | libicu74 | libicu78 | libicu80\nDescription: Household library server and Android companion API\n Self-contained ASP.NET Core and SQLite server for 64-bit Raspberry Pi OS.\n')
  for name in ['postinst','prerm','postrm']:
   copy(root/f'linux/pi/{name}',control/name);(control/name).chmod(0o755)
  copy(root/'linux/pi/home-library-recovery',deb/'usr/bin/home-library-recovery');(deb/'usr/bin/home-library-recovery').chmod(0o755)

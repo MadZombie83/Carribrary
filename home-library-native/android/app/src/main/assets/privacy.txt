@@ -1,5 +1,5 @@
 Carribrary privacy notice
-Updated October 30, 2026
+Updated December 11, 2026
 
 Publisher: Chezburber Studios
 Privacy contact: chezburbermerch@gmail.com
@@ -16,6 +16,7 @@ Google ML Kit provides barcode recognition. It can report device/app information
 
 Sharing you choose
 A public book-list link exposes catalog details and availability to people with the link. Borrower contacts and private loan history are not shown on that list. Requesters may send a name, contact information and message to the household server through its request form. Library administrators can review those requests. You can disable public sharing.
+Family Command Center reading: an administrator or approved borrower can create a one-time code that links one Carribrary reader to a private Family Command Center profile. Carribrary shares that reader's current titles, pages and finished state with the linked FCC server over HTTPS. Ratings, annual goal, loans, holds, notes, quotes and full reading history are not shared through this link. Revoke the link in either app to stop future access; revoking does not delete Carribrary reading.
 Preparing a borrowing receipt hands the selected recipient and receipt text to your chosen messaging/email app; you decide whether to send it. That service's policies apply. Exporting a backup or book list saves or shares it at your direction. JSON backups include private borrower and loan details; protect them and share them only as intended.
 
 Retention and deletion

@@ -1,4 +1,4 @@
-# Build Carribrary 2.0.65 locally — developers only
+# Build Carribrary 2.0.67 locally — developers only
 
 Normal users install a server package from GitHub Releases and obtain the optional Android companion from Google Play when published. They do not need this guide. Invited APK testers use distribution/ANDROID-TESTING.md.
 
@@ -42,6 +42,18 @@ The final installer/packages appear one directory above `home-library-native`. B
 Windows does not directly produce Flatpak/DEB files. Use Linux (or a correctly configured Linux environment such as WSL) for those targets. No cloud build account is required for the supported local builds.
 
 First builds need internet for compiler dependencies unless the required packages are already cached/restored. Installing tools and accepting their licenses are separate one-time setup steps; the builder does not silently perform either.
+
+## Version changes
+
+`VERSION` is the only release version. Do not edit version numbers by hand.
+From this `home-library-native` folder, check or bump them:
+
+```sh
+python3 scripts/version.py check
+python3 scripts/version.py bump 2.0.68-preview
+```
+
+The bump updates the server, installer, Android, help and current docs, and creates the new release note. Every build runs the check first and stops on a mismatch. If you add a new file that must show the release, add it to `scripts/version.py`; never hardcode the version there.
 
 ## Check or preview before compiling
 

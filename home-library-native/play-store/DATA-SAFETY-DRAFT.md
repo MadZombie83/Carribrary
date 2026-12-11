@@ -1,4 +1,4 @@
-CURRENT REVIEW TARGET: Carribrary 2.0.53. Draft for owner review, not an approved or published store policy/listing. Historical change notes below are not current setup instructions. Public support: chezburbermerch@gmail.com.
+CURRENT REVIEW TARGET: Carribrary 2.0.67. Draft for owner review, not an approved or published store policy/listing. Historical change notes below are not current setup instructions. Public support: chezburbermerch@gmail.com.
 
 # Data safety worksheet — review before submitting
 
@@ -7,6 +7,7 @@ This is an implementation audit and a proposed mapping, not a completed Play Con
 | Data flow | What the implementation does | Declaration considerations |
 |---|---|---|
 | Household server | Receives library records, borrower name/contact, loans, requests, device name and pairing identity; returns the library to authorized phones over TLS | Name, email, phone and other user content; device identifiers where appropriate. Evaluate collection under Google's definitions for user-operated servers. Do not omit it without confirming an applicable exception. |
+| Family Command Center reading link | A one-time code links one reader to the household's private FCC server. Current titles, pages and finished state are sent over HTTPS. Ratings, annual goal, loans, holds, notes, quotes and full history are not shared through this link; either app can revoke. | User-initiated transfer to a separate household app; reading progress. Review Play's collection/sharing definitions and the customer privacy notice. |
 | Local cache | Encrypted library and pending changes; preferences/pairing stored locally; keys in Keystore | Local-only storage alone is not off-device collection. Server transmission is a separate flow. |
 | Barcode recognition | Bundled ML Kit processes frames locally | No app-uploaded camera frames. Google SDK diagnostic collection still applies. |
 | Google ML Kit | Google documents app/device information, installation identifiers, scanner events and performance/error metrics | Proposed types: device/other IDs, app interactions, diagnostics and other app performance data; purposes analytics and app functionality as supported by SDK disclosure. This is not an optional in-app analytics toggle. Verify before answering required/optional questions. |

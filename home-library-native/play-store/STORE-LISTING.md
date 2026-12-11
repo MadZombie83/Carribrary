@@ -1,4 +1,4 @@
-CURRENT REVIEW TARGET: Carribrary 2.0.53. Draft for owner review, not an approved or published store policy/listing. Historical change notes below are not current setup instructions. Public support: chezburbermerch@gmail.com.
+CURRENT REVIEW TARGET: Carribrary 2.0.67. Draft for owner review, not an approved or published store policy/listing. Historical change notes below are not current setup instructions. Public support: chezburbermerch@gmail.com.
 
 # Carribrary — listing draft
 
@@ -23,6 +23,7 @@ Carribrary is the Android companion for Carribrary Server. Before using it, inst
 • Check out a particular copy, set an optional due date, and record its return.
 • Prepare a borrowing receipt in your text or email app. You review it and tap Send.
 • Share a read-only book list by link or QR code when public sharing is configured on your server. Friends can submit borrowing requests for you to review.
+• Optionally link one household reader’s current titles, pages and finished state to a private Family Command Center profile with a one-time code. Ratings, goal, loans, holds, notes and full history stay in Carribrary; the link can be revoked.
 • Edit books, remove borrowers, review loan history, manage paired phones, export backups and choose library colors from your phone.
 
 Your household server stores the master library. The phone can display its cached library while offline; an active server connection is needed to make changes. Scanning runs on the phone. Book metadata and covers require internet access and depend on the information available from their providers.

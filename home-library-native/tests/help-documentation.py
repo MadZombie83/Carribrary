@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Current documentation contracts: sync, task coverage, links and packaged guides."""
 from pathlib import Path
-import json,re,subprocess
+import json,re,subprocess,sys
 from html.parser import HTMLParser
 root=Path(__file__).resolve().parents[1]
-subprocess.run(['python3',str(root/'scripts/sync-help.py'),'--check'],check=True)
+sys.path.insert(0,str(root/'scripts'))
+from release_version import read_release
+subprocess.run([sys.executable,str(root/'scripts/sync-help.py'),'--check'],check=True)
 j=json.loads((root/'assets/help.json').read_text());topics=j['topics'];titles=[t['title'] for t in topics];body='\n'.join(t['body'] for t in topics)
 assert len(titles)==len(set(titles)) and all(t['body'].strip() for t in topics)
 # These task families previously had contradictory, missing or obsolete directions.
@@ -40,7 +42,7 @@ print(f'PASS {len(topics)} unique current Help topics; numbered core tasks, curr
 
 # Customer-facing About and installed-version footer must not drift into release-planning copy.
 about=next(t for t in topics if t['title'].startswith('About Carribrary'))['body']
-assert '© 2026 Chezburber Studios' in about and re.search(r'Version="([^"]+)"',(root/'server/SetupStatus.cs').read_text())[1] in about
+assert '© 2026 Chezburber Studios' in about and read_release().full in about
 for phrase in ['must be published','invited testers','planned as','feature set is frozen']:
  assert phrase not in about
 

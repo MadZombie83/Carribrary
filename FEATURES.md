@@ -2,7 +2,7 @@
 
 **A shelf worth sharing.** Carribrary helps a household, church, reading group or small community organize physical books, lend them to people and keep reading together.
 
-Developed by **Chezburber Studios**. This inventory describes **2.0.65-preview source**, checked December 10, 2026. Published server installers are **2.0.64-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.65.md).
+Developed by **Chezburber Studios**. This inventory describes **2.0.67-preview source**, checked December 11, 2026. Published server installers are **2.0.64-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.67.md).
 
 ## 1. One library, several ways to use it
 
@@ -216,4 +216,8 @@ The server is **free and source-available proprietary software**, not open sourc
 - Automated results and remaining manual checks are documented in [validation](home-library-native/distribution/VALIDATION-2.0.65.md). Accessibility work targets WCAG 2.2 AA; complete conformance and legal ADA compliance are not certified.
 - Existing optional FCC connected-reading integration uses one-time linking codes and reader-scoped, revocable access. It does not grant access to encrypted private notes/history.
 
-Server installers remain 2.0.64 until the 2.0.65 packages are built and verified.
+Use the installer version linked at the top of this document; source previews may be newer than published installers.
+
+## FCC reading source update (2.0.66–2.0.67)
+
+Admin-managed household readers can share current reading without a borrower account. Borrower-linked profiles use the borrower's Account → Connected reading. The link exposes only titles, pages and finished state; ratings, goals, loans, holds, notes, quotes and full history are excluded. One-time codes and per-link revocation remain required.

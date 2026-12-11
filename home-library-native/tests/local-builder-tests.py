@@ -11,9 +11,12 @@ class LocalBuilderTests(unittest.TestCase):
   self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
   self.root=Path(self.temp.name);self.project=self.root/'source';(self.project/'server').mkdir(parents=True)
   (self.project/'server/SetupStatus.cs').write_text('Version="2.0.34-preview";')
+  (self.project/'VERSION').write_text('2.0.34-preview\n')
   self.fake=self.root/'compiler';self.fake.write_text('test executable placeholder')
   self.patches=[patch.object(builder,'PROJECT',self.project),patch.object(builder,'WORKSPACE',self.root),patch.object(builder,'find_tool',return_value=str(self.fake))]
   for p in self.patches:p.start();self.addCleanup(p.stop)
+  self.version_patch=patch.object(builder,'run_version_check',return_value=types.SimpleNamespace(returncode=0))
+  self.version_mock=self.version_patch.start();self.addCleanup(self.version_patch.stop)
  def test_versioned_folders_reuse_tools_without_moving_source(self):
   folder=self.root/'Carribrary-2.0.38';folder.mkdir()
   legacy=self.root/'Carribrary-main'/'.build-tools';legacy.mkdir(parents=True)
@@ -29,6 +32,12 @@ class LocalBuilderTests(unittest.TestCase):
   with patch.object(builder.subprocess,'run') as run:
    self.assertEqual(builder.main(['--target','windows','--check']),0)
    self.assertEqual(builder.main(['--target','windows','--dry-run']),0)
+   run.assert_not_called()
+  self.assertTrue(self.version_mock.called)
+  self.assertFalse((self.project/'.build-cache').exists())
+ def test_version_check_failure_stops_before_tools(self):
+  with patch.object(builder,'run_version_check',return_value=types.SimpleNamespace(returncode=1)),patch.object(builder.subprocess,'run') as run:
+   self.assertEqual(builder.main(['--target','windows','--check']),1)
    run.assert_not_called()
   self.assertFalse((self.project/'.build-cache').exists())
  def test_missing_compiler_fails_before_output(self):

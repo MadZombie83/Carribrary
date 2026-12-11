@@ -8,7 +8,7 @@ public static class ReaderLinkEndpoints {
  static string Field(JsonElement e,string name)=>e.ValueKind==JsonValueKind.Object&&e.TryGetProperty(name,out var value)&&value.ValueKind==JsonValueKind.String?value.GetString()??"":"";
  static int Number(JsonElement e,string name){if(e.ValueKind!=JsonValueKind.Object||!e.TryGetProperty(name,out var value)||value.ValueKind!=JsonValueKind.Number||!value.TryGetInt32(out var number))throw new LibraryError("Enter a whole page number.");return number;}
  static long Long(JsonElement e,string name){if(e.ValueKind!=JsonValueKind.Object||!e.TryGetProperty(name,out var value)||value.ValueKind!=JsonValueKind.Number||!value.TryGetInt64(out var number))throw new LibraryError("Refresh the book before saving.");return number;}
- public static void Map(WebApplication app,Settings settings,Store store,BorrowerAccounts accounts,ReaderLinkStore links){
+ public static void Map(WebApplication app,Settings settings,Store store,BorrowerAccounts accounts,ReaderLinkStore links,Func<HttpContext,bool> admin,Func<HttpContext,bool> mobile){
   bool Public(HttpContext c)=>c.Connection.LocalPort==settings.CatalogPort&&settings.PublicCatalogOrigin!="";
   string Origin()=>settings.PublicCatalogOrigin.TrimEnd('/');
   ReaderLink BearerLink(HttpContext c){var link=links.Resolve(Bearer(c))??throw new LibraryError("This reading link is invalid or was revoked.",401);if(link.Revoked!=0)throw new LibraryError("This reading link was revoked in Carribrary.",401);return link;}
@@ -51,5 +51,33 @@ public static class ReaderLinkEndpoints {
    var write=new ReaderProgressWrite(Field(input,"entryId"),Field(input,"copyId"),Number(input,"currentPage"),Number(input,"totalPages"),Long(input,"expectedRevision"),Field(input,"requestId"));
    return Results.Json(links.Update(link,write,store),Library.Json);
   }).RequireRateLimiting("personal-reading");
+  // Household profiles have no borrower account. An admin or paired phone can
+  // issue the same one-time code from the reader profile. Borrower-linked
+  // profiles stay on the account flow so an admin cannot bypass that control.
+  foreach(var prefix in new[]{"/api","/mobile"}){
+   bool Allowed(HttpContext c)=>prefix=="/api"?admin(c):mobile(c);
+   ReaderProfile Household(string readerId){
+    var reader=store.AdminRead().State.Readers.Find(r=>r.Id==readerId)??throw new LibraryError("Choose an existing reader.",404);
+    if(reader.BorrowerId!="")throw new LibraryError("Family Command Center sharing for a borrower account is managed from that account's Connected reading settings.",403);
+    return reader;
+   }
+   app.MapGet(prefix+"/readers/{readerId}/fcc-links",(string readerId,HttpContext c)=>{
+    if(!Allowed(c))return Results.NotFound();
+    Household(readerId);
+    return Results.Json(new{links=links.List(readerId),configured=settings.PublicCatalogOrigin!=""},Library.Json);
+   }).RequireRateLimiting("personal-reading");
+   app.MapPost(prefix+"/readers/{readerId}/fcc-code",(string readerId,HttpContext c)=>{
+    if(!Allowed(c))return Results.NotFound();
+    Household(readerId);
+    if(settings.PublicCatalogOrigin=="")throw new LibraryError("Configure public HTTPS sharing first, then create a Family Command Center code.");
+    return Results.Json(links.IssueCode(readerId,settings.PublicCatalogOrigin,store),Library.Json);
+   }).RequireRateLimiting("personal-reading");
+   app.MapPost(prefix+"/readers/{readerId}/fcc-links/revoke",(string readerId,JsonElement input,HttpContext c)=>{
+    if(!Allowed(c))return Results.NotFound();
+    Household(readerId);
+    links.Revoke(readerId,Field(input,"linkId"));
+    return Results.Json(new{revoked=true,links=links.List(readerId)},Library.Json);
+   }).RequireRateLimiting("personal-reading");
+  }
  }
 }

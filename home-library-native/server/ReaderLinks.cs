@@ -46,8 +46,10 @@ public sealed class ReaderLinkStore:IDisposable {
    if(readerId==""||used!=0||expires<Now)throw new LibraryError("This link code is invalid or has expired.",401);
    using(var consume=Command(db,"UPDATE link_codes SET used=1 WHERE hash=$hash AND used=0 AND expires>=$now",("$hash",Digest(normalized)),("$now",Now)))if(consume.ExecuteNonQuery()!=1)throw new LibraryError("This link code is invalid or has expired.",401);
    var state=store.Read().State;var reader=state.Readers.Find(r=>r.Id==readerId)??throw new LibraryError("This reading profile is unavailable.",401);
-   var account=accounts.List().Find(a=>a.ReaderId==readerId&&a.Status=="active")??throw new LibraryError("Sign in to your approved borrower account before linking it.",401);
-   BorrowerAccounts.ApprovedReader(account,store);
+   // A household profile has no sign-in account. The one-time code is its authorization.
+   // If this profile is linked to an account, keep the approval check at claim time.
+   var account=accounts.List().Find(a=>a.ReaderId==readerId);
+   if(account!=null)BorrowerAccounts.ApprovedReader(account,store);
    var id=Guid.NewGuid().ToString("N");var token=Token();var label=Label(clientName);var created=Now;
    using(var insert=Command(db,"INSERT INTO links(id,reader,label,token,created,last_used,revoked) VALUES($id,$reader,$label,$token,$created,0,0)",("$id",id),("$reader",readerId),("$label",label),("$token",Digest(token)),("$created",created)))insert.ExecuteNonQuery();
    SyncLocked(readerId,state);

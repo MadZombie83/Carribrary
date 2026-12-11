@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Archive the audited Git index under a versioned extraction folder; never build/install software."""
 from pathlib import Path, PurePosixPath
-import argparse, hashlib, json, re, subprocess, zipfile
+import argparse, hashlib, json, subprocess, zipfile
+from release_version import read_release
 
 
 def package(root, output=None):
     root=Path(root).resolve()
-    version=re.search(r'Version="(\d+\.\d+\.\d+)(?:-preview)?"',(root/'home-library-native/server/SetupStatus.cs').read_text())[1]
+    version=read_release(root/'home-library-native/VERSION').base
     prefix=f'Carribrary-{version}'
     destination=Path(output).resolve() if output else root.parent/f'{prefix}-source.zip'
     names=subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0')
     names=[name for name in names if name]
-    required={'home-library-native/Build-Carribrary.py',f'Carribrary-Help-{version}.md'}
-    if not required.issubset(names):raise ValueError('Source index is missing the builder or matching help guide.')
+    required={'home-library-native/Build-Carribrary.py','home-library-native/VERSION',f'Carribrary-Help-{version}.md'}
+    if not required.issubset(names):raise ValueError('Source index is missing the builder, VERSION or matching help guide.')
     for name in names:
         path=PurePosixPath(name);source=root/name
         if path.is_absolute() or '..' in path.parts or source.is_symlink() or not source.is_file():raise ValueError('Unsafe source entry: '+name)

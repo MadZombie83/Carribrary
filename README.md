@@ -38,16 +38,16 @@ Use [Discussions](https://github.com/MadZombie83/Carribrary/discussions) for set
 
 ## Developers and testers
 
-The current source preview is **2.0.65-preview**. The published server installer preview remains **2.0.64-preview** until new packages are built and verified.
+The current source preview is **2.0.67-preview**. The published server installer preview remains **2.0.64-preview** until new packages are built and verified.
 
 [Source validation](home-library-native/distribution/VALIDATION-2.0.65.md) records automated results and remaining device/assistive-technology checks. [Build source](home-library-native/BUILD-LOCALLY.md) or follow [Android test instructions](home-library-native/distribution/ANDROID-TESTING.md). Extract source into a new folder; keep keys, library data and private configuration out of Git. Most users should use the installers above.
 
-## Current source: 2.0.65-preview
+## Current source: 2.0.67-preview
 
-Security and accessibility improvements add baseline browser protections, shared keyboard focus styling, skip navigation, mobile drawer focus isolation and layouts that adapt to enlarged text. Existing FCC connected-reading source is included.
+This source includes the 2.0.65 security/accessibility improvements and the subsequent FCC reading changes. Admin-managed household readers can connect through Reading tracker → Share with FCC; borrower-linked readers use their own Account → Connected reading. FCC receives only current titles, pages and finished state, with one-time codes and revocable reader-scoped access. Ratings, goals, loans, holds, private notes, quotes and full history are excluded.
 
-[Current source Help](Carribrary-Help-2.0.65.md) · [Release notes](home-library-native/distribution/RELEASE-2.0.65.md) · [Validation](home-library-native/distribution/VALIDATION-2.0.65.md) · [Manual accessibility checklist](home-library-native/distribution/ACCESSIBILITY-MANUAL-CHECKLIST-2.0.65.md).
+[Current source Help](Carribrary-Help-2.0.67.md) · [Release notes](home-library-native/distribution/RELEASE-2.0.67.md) · [Latest completed validation (2.0.65)](home-library-native/distribution/VALIDATION-2.0.65.md) · [Manual accessibility checklist](home-library-native/distribution/ACCESSIBILITY-MANUAL-CHECKLIST-2.0.65.md).
 
-The native server suite passed 605 assertions; 22 automated accessibility scans found no WCAG A/AA violations in the tested pages/layouts. Android source compilation passed. Real screen-reader, installed PWA and native-phone acceptance remain necessary. These results do not establish full WCAG conformance or legal ADA certification.
+The 2.0.65 native suite passed 605 assertions and 22 automated accessibility scans; these results are historical and do not establish full WCAG/ADA conformance or certify subsequent changes. Real screen-reader, installed PWA and native-phone acceptance remain necessary. No 2.0.67 runtime validation record is claimed.
 
-The root `scripts/build-packages.py` launcher uses a configured private `.tools` cache and places finished builds in `release/VERSION/`. No 2.0.65 installer or Play release is published yet. Older versioned Help/release documents describe their own releases.
+`home-library-native/VERSION` is the release authority; run `scripts/version.py check` before building. The root `scripts/build-packages.py` launcher uses a configured private `.tools` cache and writes to `release/VERSION/`. Published installer links above remain unchanged until the 2.0.67 packages finish verification and publication.

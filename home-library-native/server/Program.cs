@@ -313,7 +313,7 @@ app.MapGet("/reading/{**leaf}",(string? leaf,HttpContext c)=>{
 DataControlsEndpoints.Map(app,settings,store,Admin,Mobile);
 CatalogBatch.Map(app,store,Admin,Mobile);
 LibraryInsights.Map(app,settings,store,Admin,Mobile);
-AccountEndpoints.Map(app,settings,store,Admin,Mobile,app.Services.GetRequiredService<ReaderLinkStore>());VaultEndpoints.Map(app,settings,store);ReaderLinkEndpoints.Map(app,settings,store,app.Services.GetRequiredService<BorrowerAccounts>(),app.Services.GetRequiredService<ReaderLinkStore>());
+AccountEndpoints.Map(app,settings,store,Admin,Mobile,app.Services.GetRequiredService<ReaderLinkStore>());VaultEndpoints.Map(app,settings,store);ReaderLinkEndpoints.Map(app,settings,store,app.Services.GetRequiredService<BorrowerAccounts>(),app.Services.GetRequiredService<ReaderLinkStore>(),Admin,Mobile);
 LocalAdminEndpoints.Map(app,settings,Admin,Mobile);
 CompanionEndpoints.Map(app,settings,store,Admin,Mobile);
 PushEndpoints.Map(app,settings,Admin);

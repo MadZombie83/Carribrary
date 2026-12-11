@@ -1,6 +1,6 @@
-# Feature freeze — current 2.0.53
+# Feature freeze — current 2.0.67
 
-No new features. Read FEATURE-FREEZE.md. Older plans below are historical; use current validation/release checklists and the current Help. Documentation and regression/stability/security work remain authorized.
+No new features. Read FEATURE-FREEZE.md. The versioned sections below are historical engineering records; use the current release notes, validation/checklist and the current Help for today's instructions. Documentation and regression/stability/security work remain authorized.
 
 # Release requirements
 
@@ -21,6 +21,10 @@ include corresponding help changes in the same release. This is a project requir
    and the borrower browser's own account Help when its behavior changes.
 5. Validate server/model/browser flows, Android build/lint/signing and package
    contents. iPhone source needs Mac/Xcode/device validation before distribution.
+
+Version numbers have one source: `VERSION`. Use `python3 scripts/version.py bump VERSION`;
+the build runs `python3 scripts/version.py check` and stops if any platform, Help or
+doc reference is stale.
 
 Never include runtime databases, keyrings, signing keys, real sending credentials
 or private backups in a source or application package. Do not edit synced `sources/`.
@@ -139,12 +143,12 @@ Current source 2.0.43: batch ISBN acquisition/CSV mapping, borrower renewals and
 
 2.0.53 self-service boundary: run tests/SelfServiceTests.cs and self-service-ui.mjs alongside circulation, accounts/private-vault, backup/recovery, settings and platform regressions. Schema 7 requires permanent BorrowerUid and pending-return audit preservation. Public account identity is server-derived, and kiosk station/card/PIN generation/idle authorization is rechecked per request. Initialize PatronCards during recovery startup before access can resume. Cards are identifiers; never place PINs or login tokens in their QR. Kiosk browser credentials are distinct from paired-admin credentials. See distribution/SELF-SERVICE-SECURITY-REVIEW.md and the implementation report for evidence and unexecuted hardware checks.
 
-## 2.0.61 shared browser transport
+## 2.0.63 shared browser transport
 
 The account, kiosk, self-service and reading pages share `server/wwwroot/api-client.js`; per-surface
 error copy stays in each page script. Static files are served from explicit allowlists, so any new
 browser module must be registered in the account, kiosk and reading leaf switches or it returns 404.
-See distribution/RELEASE-2.0.61.md.
+See distribution/RELEASE-2.0.63.md.
 
 ## 2.0.60 hosting safety
 

@@ -6,6 +6,9 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent
 WORKSPACE = PROJECT.parent
+sys.path.insert(0, str(PROJECT / 'scripts'))
+from release_version import read_release
+
 def tool_cache(workspace):
     """Reuse compiler caches across versioned source downloads without touching old sources."""
     configured=os.environ.get('CARRIBRARY_TOOLS')
@@ -29,15 +32,12 @@ def find_tool(override, name, candidates=()):
     return shutil.which(name)
 
 
-def version():
-    match = re.search(r'Version="([0-9]+\.[0-9]+\.[0-9]+(?:-preview)?)"', (PROJECT / 'server/SetupStatus.cs').read_text(encoding='utf-8'))
-    if not match:
-        raise RuntimeError('Cannot identify the source release.')
-    return match[1]
-
-
 def targets_for_host():
     return ['windows', 'android'] if WINDOWS else ['windows', 'linux', 'pi', 'android']
+
+
+def run_version_check(env):
+    return subprocess.run([sys.executable, str(PROJECT/'scripts/version.py'), 'check'], cwd=PROJECT, env=env)
 
 
 def main(argv=None):
@@ -69,12 +69,17 @@ def main(argv=None):
     if any(t in selected for t in ['linux', 'pi']) and platform.system() != 'Linux':
         print('Flatpak/DEB packaging requires Linux. Use the Linux laptop or a Linux/WSL environment; Windows and Android builds work on Windows.')
         return 2
-    release = version()
+    release = read_release(PROJECT/'VERSION').full
     # All outputs remain in this source tree or its parent download folder.
     output = args.output_dir.expanduser().resolve() if args.output_dir else WORKSPACE
     logs = PROJECT / '.build-cache' / ('logs-' + release)
     env = os.environ.copy()
     env['PYTHONUTF8'] = '1'  # Canonical help/source files are UTF-8 on Windows too.
+    print('Checking version consistency...')
+    version_check = run_version_check(env)
+    if version_check.returncode:
+        print('Version check failed. Nothing was built or installed.')
+        return 1
     bundled_dotnet = TOOLS / 'dotnet' / ('dotnet.exe' if WINDOWS else 'dotnet')
     dotnet = find_tool('CARRIBRARY_DOTNET', 'dotnet', [bundled_dotnet])
     if dotnet and Path(dotnet).resolve() == bundled_dotnet.resolve():
@@ -149,7 +154,6 @@ def main(argv=None):
         run('publish-'+('tray' if tray else rid), command)
 
     try:
-        run('synchronized-help-check', [sys.executable, PROJECT/'scripts/sync-help.py', '--check'])
         if 'linux' in selected:
             run('flatpak-version-metadata-check', [sys.executable, PROJECT/'tests/flatpak-metadata.py'])
         if 'windows' in selected:
@@ -218,7 +222,8 @@ def main(argv=None):
                 shutil.copy2(aab_in, aab)
                 run('android-sign-aab', [jarsigner, '-keystore', key, '-storepass:file', password_file, aab, os.environ.get('CARRIBRARY_KEY_ALIAS', 'home-library')])
                 run('android-verify-aab', [jarsigner, '-verify', aab])
-                artifacts.extend([apk, aab])
+                idsig = Path(str(apk)+'.idsig')
+                artifacts.extend([apk, aab] + ([idsig] if idsig.is_file() else []))
         manifest = output/f'Carribrary-{release}-local-SHA256.txt'
         manifest.write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in artifacts), encoding='utf-8')
         summary = {'release': release, 'status': 'build-success', 'targets': selected, 'completedSteps': completed, 'outputs': [p.name for p in artifacts], 'physicalDeviceTesting': 'not performed', 'published': False}

@@ -54,6 +54,11 @@ class NativeApi(private val context:Context) {
   result
  }
  suspend fun readingSharing(readerId:String,action:String?=null)=withContext(Dispatchers.IO){currentRequest("/mobile/readers/"+android.net.Uri.encode(readerId)+"/sharing",action?.let{JSONObject().put("action",it)})}
+ suspend fun readerFcc(readerId:String,action:String?=null,linkId:String?=null)=withContext(Dispatchers.IO){
+  val suffix=when(action){null->"/fcc-links";"code"->"/fcc-code";"revoke"->"/fcc-links/revoke";else->throw IllegalArgumentException("Unknown FCC action")}
+  val body=when(action){null->null;"code"->JSONObject();else->JSONObject().put("linkId",linkId?:"")}
+  currentRequest("/mobile/readers/"+android.net.Uri.encode(readerId)+suffix,body)
+ }
  suspend fun sharing(action:String?=null)=withContext(Dispatchers.IO){
   try {val result=currentRequest("/mobile/sharing",action?.let{JSONObject().put("action",it)});saveFile("sharing.cache",result.toString());result}
   catch(error:ApiError){if(error.status==404)throw IllegalStateException("Update the library server to enable sharing from your phone.");throw error}

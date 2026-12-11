@@ -8,8 +8,13 @@ No phase installs software, touches a running library, publishes a release or cr
 from pathlib import Path
 import os,sys,subprocess,re,hashlib,zipfile
 root=Path(__file__).resolve().parents[2];project=root/'home-library-native';tools=root/'.build-tools';logs=tools/'release-233';logs.mkdir(exist_ok=True)
-version=re.search(r'Version="([^"]+)"',(project/'server/SetupStatus.cs').read_text())[1]
+sys.path.insert(0,str(project/'scripts'))
+from release_version import read_release
+from version import check_versions
+version=read_release().full
 assert re.fullmatch(r'\d+\.\d+\.\d+-preview',version)
+errors=check_versions()
+if errors:raise SystemExit('Version check failed:\n'+'\n'.join(' - '+error for error in errors))
 env=os.environ.copy();env.update(DOTNET_ROOT=str(tools/'dotnet'),DOTNET_CLI_HOME=str(tools/'dotnet-home'),NUGET_PACKAGES=str(tools/'nuget'))
 def run(name,args,**kwargs):
  print(name,flush=True)
