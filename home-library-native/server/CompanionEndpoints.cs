@@ -27,7 +27,7 @@ public static class CompanionEndpoints {
    c.Response.Headers["Content-Security-Policy"]="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self' https://openlibrary.org; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
    if(leaf=="branding"){var state=store.Read().State;return Results.Json(new{libraryName=state.LibraryName,libraryTheme=LibraryAppearance.Theme(state),palette=CustomThemes.Selected(state)});}
    if(leaf=="branding-icon.png")return LibraryAppearance.IconFile(store,192,app.Environment.ContentRootPath);
-   if(leaf is "styles.css" or "theme-palette.js" or "theme-branding.js")return Results.File(Path.Combine(root,leaf),leaf.EndsWith(".js")?"text/javascript":"text/css");
+   if(leaf is "accessibility.css" or "styles.css" or "theme-palette.js" or "theme-branding.js")return Results.File(Path.Combine(root,leaf),leaf.EndsWith(".js")?"text/javascript":"text/css");
    if(leaf=="manifest.webmanifest")return BorrowerApp.Manifest(store,true);
    if(leaf=="admin-sw.js")return Results.File(Path.Combine(root,"admin-sw.js"),"text/javascript");
    if(leaf=="companion-login.js")return Results.File(Path.Combine(root,leaf),"text/javascript");

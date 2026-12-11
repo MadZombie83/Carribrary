@@ -24,7 +24,7 @@ public static class RecoveryWizard {
   var core=new CompleteRecovery(data,work,host);using var state=new WizardSession(core);
   var app=builder.Build();string origin="";var secret=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));var cookie="carribrary-recovery-"+Guid.NewGuid().ToString("N");var session=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));var started=DateTimeOffset.UtcNow;var launchUsed=0;
   app.Use(async(c,next)=>{
-   c.Response.Headers.CacheControl="no-store";c.Response.Headers["Referrer-Policy"]="no-referrer";c.Response.Headers["X-Content-Type-Options"]="nosniff";c.Response.Headers["Content-Security-Policy"]="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+   c.Response.Headers["X-Frame-Options"]="DENY";c.Response.Headers.CacheControl="no-store";c.Response.Headers["Referrer-Policy"]="no-referrer";c.Response.Headers["X-Content-Type-Options"]="nosniff";c.Response.Headers["Content-Security-Policy"]="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
    try{
     if(c.Request.Host.ToString()!=new Uri(origin).Authority||c.Connection.RemoteIpAddress==null||!IPAddress.IsLoopback(c.Connection.RemoteIpAddress)){c.Response.StatusCode=403;return;}
     if(c.Request.Method!="GET"&&(c.Request.Method!="POST"||c.Request.Headers.Origin!=origin)){c.Response.StatusCode=403;return;}
@@ -49,7 +49,7 @@ public static class RecoveryWizard {
   app.MapPost("/api/undo",async(RecoveryConfirmation input)=>{if(input.Confirmation!="UNDO RESTORE")throw new LibraryError("Type UNDO RESTORE exactly.");await state.Undo();return Results.Ok(new{message="The retained current data was put back and its startup check passed."});});
   app.MapPost("/api/close",async()=>{await state.StopTestAction();_ =Task.Run(async()=>{await Task.Delay(300);app.Lifetime.StopApplication();});return Results.Ok();});
   app.MapGet("/",()=>Results.File(Path.Combine(AppContext.BaseDirectory,"wwwroot","complete-recovery.html"),"text/html"));
-  foreach(var asset in new[]{"complete-recovery.js","complete-recovery.css"})app.MapGet("/"+asset,()=>Results.File(Path.Combine(AppContext.BaseDirectory,"wwwroot",asset),asset.EndsWith(".js")?"text/javascript":"text/css"));
+  foreach(var asset in new[]{"complete-recovery.js","complete-recovery.css","accessibility.css"})app.MapGet("/"+asset,()=>Results.File(Path.Combine(AppContext.BaseDirectory,"wwwroot",asset),asset.EndsWith(".js")?"text/javascript":"text/css"));
   await app.StartAsync();var address=app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();origin=address.Replace("127.0.0.1","localhost");var url=origin+"/#"+secret;
   Console.WriteLine("RECOVERY-OPEN "+url);if(!args.Contains("--no-browser")){if(OperatingSystem.IsWindows())Process.Start(new ProcessStartInfo(url){UseShellExecute=true});else DesktopSession.Open(url);}
   using var expiry=new Timer(_=>app.Lifetime.StopApplication(),null,TimeSpan.FromHours(2),Timeout.InfiniteTimeSpan);

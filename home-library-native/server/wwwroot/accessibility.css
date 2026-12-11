@@ -1,0 +1,21 @@
+/* Shared keyboard, touch and high-contrast support; no library branding overrides. */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #111!important;outline-offset:3px;box-shadow:0 0 0 6px #fff!important}
+.a11y-skip{position:fixed;inset-block-start:-12rem;inset-inline-start:1rem;z-index:10000;padding:.8rem 1rem;background:#fff;color:#111;border:2px solid #111;border-radius:.4rem}
+.a11y-skip:focus{inset-block-start:1rem}
+:where(button,input:not([type=checkbox]):not([type=radio]),select,summary){min-block-size:24px}
+:where(main,section,article,form,fieldset){min-inline-size:0}
+:where(input,select,textarea){max-inline-size:100%}
+:where(p,h1,h2,h3,label){overflow-wrap:break-word}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:Highlight!important;box-shadow:none!important}button{border:1px solid ButtonText!important}}
+/* Let content width and enlarged text determine columns, rather than fixed pixel breakpoints. */
+.admin-shell{--sidebar-width:min(32vw,max(232px,14.5rem))}
+.admin-shell main{container-type:inline-size}
+.admin-shell .sidebar-nav button{overflow-wrap:normal;word-break:normal}
+.admin-shell .dashboard-card-head{flex-wrap:wrap}
+.admin-shell .dashboard-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.admin-shell .dashboard-books{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+@container (max-width:65rem){.dashboard-upper,.dashboard-lower{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-upper .quick-actions{grid-column:1/-1}}
+@container (max-width:45rem){.dashboard-upper,.dashboard-lower{grid-template-columns:minmax(0,1fr)}.dashboard-upper .quick-actions{grid-column:auto}.quick-actions>div:not(.dashboard-card-head){grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}}
+.admin-shell .header-search{flex:1 1 16rem;min-width:min(100%,16rem)}
+.admin-shell .admin-header{flex-wrap:wrap}

@@ -13,3 +13,5 @@ Test keyboard-scanner Enter suffix, repeated identical ISBN copies, automatic lo
 The toggle affects new queued rows. Already pending lookups can finish.
 
 On November 29, 2026, the owner-built Windows EXE, Linux Flatpak and Pi ARM64 DEB were extracted and audited. Payload versions, Help, license and critical web assets matched the 2.0.64 source. Both Flatpak AppStream metadata copies reported 2.0.64-preview. The scan found no known owner personal email or common credential patterns. The three server files and SHA256SUMS.txt were published as v2.0.64-preview. Physical-device acceptance is still pending.
+
+The December 8 owner rebuild was published on December 9 with updated checksums after extraction checks against the owner's then-current local source. The original 2.0.64 tag was retained. The 2.0.65 source now includes those intervening local changes; use its validation notes for the subsequent security/accessibility audit.

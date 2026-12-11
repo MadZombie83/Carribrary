@@ -55,3 +55,7 @@ For two apps on one Windows computer, open **Settings & Tools → System & Advan
 → Public sharing setup → Shared HTTPS** on the local dashboard. The app already
 running Caddy can keep hosting. See [Shared HTTPS validation](home-library-native/distribution/VALIDATION-2.0.63.md)
 for the earlier routing checks retained by this release.
+
+## Testing 2.0.65 source
+
+The current source is 2.0.65-preview; published installers remain 2.0.64-preview. Source builders use [2.0.65 Help](Carribrary-Help-2.0.65.md), [build instructions](home-library-native/BUILD-LOCALLY.md), [validation](home-library-native/distribution/VALIDATION-2.0.65.md) and the [manual accessibility checklist](home-library-native/distribution/ACCESSIBILITY-MANUAL-CHECKLIST-2.0.65.md). Report accessibility barriers with the affected page, browser/device, assistive technology and steps, keeping private records and links out of public reports.

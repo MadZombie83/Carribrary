@@ -1,10 +1,13 @@
 using HomeLibrary;using Microsoft.AspNetCore.DataProtection;using System.Text.Json;using System.Security.Cryptography;using System.Security.Cryptography.X509Certificates;using System.Text;
+if(args.Length==3&&args[0]=="--prepare-reader-link-live"){ReaderLinkLiveSetup.Run(args[1],args[2]);return;}
+if(args.Length==4&&args[0]=="--issue-reader-link-code"){ReaderLinkLiveSetup.IssueOnly(args[1],args[2],args[3]);return;}
 var directory=Path.Combine(Path.GetTempPath(),"hl-native-test-"+Guid.NewGuid());Directory.CreateDirectory(directory);
 var protection=DataProtectionProvider.Create(new DirectoryInfo(Path.Combine(directory,"keys")));
 void Check(bool value,string name){if(!value)throw new Exception("FAILED: "+name);Console.WriteLine("PASS "+name);}
 void Throws(Action action,string text){try{action();throw new Exception("Expected failure: "+text);}catch(LibraryError e){Check(e.Message.Contains(text,StringComparison.OrdinalIgnoreCase),text);}}
 JsonElement Input(object value)=>JsonSerializer.SerializeToElement(value,Library.Json);
 try{
+ if(args.Contains("--reader-links-only")){ReaderLinkTests.Run(Path.Combine(directory,"reader-links"),protection);return;}
  if(args.Contains("--network-hosting-only")){await NetworkHostingTests.Run(Path.Combine(directory,"hosting"),protection);return;}
  MobileArtworkTests.Run();
  if(args.Contains("--borrower-dashboard-only")){BorrowerDashboardTests.Run(Path.Combine(directory,"borrower-dashboard"),protection);return;}
@@ -131,6 +134,7 @@ await PortableBackupTests.Run(Path.Combine(directory,"portable-backups-test"));
  await CatalogNumberTests.Run(Path.Combine(directory,"catalog-reuse"),protection);
  CollectionTests.Run(Path.Combine(directory,"collections"),protection);
  BorrowerAccountTests.Run(Path.Combine(directory,"accounts"),protection);
+ ReaderLinkTests.Run(Path.Combine(directory,"reader-links"),protection);
  ReadingTrackerTests.Run(Path.Combine(directory,"reading"),protection);
  await HouseholdToolsTests.Run(Path.Combine(directory,"household-tools"),protection);
  await AccountDeletionTests.Run(Path.Combine(directory,"account-erasure"),protection);

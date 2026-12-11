@@ -16,14 +16,15 @@ for phrase in ['Install and open the Windows','First administrator','Pair the op
 for stale in ['2.0.39-source.zip','no automated email','no automatic email recovery','compatible program recovery is 2.0.36']:
  assert stale not in body.lower(),f'Stale Help: {stale}'
 class Guide(HTMLParser):
- def __init__(self):super().__init__();self.ids=[];self.anchors=[];self.images=[]
+ def __init__(self):super().__init__();self.ids=[];self.sections=[];self.anchors=[];self.images=[]
  def handle_starttag(self,tag,attrs):
   a=dict(attrs)
-  if tag=='section':self.ids.append(a.get('id'))
+  if a.get('id'):self.ids.append(a['id'])
+  if tag=='section':self.sections.append(a.get('id'))
   if tag=='a' and a.get('href','').startswith('#'):self.anchors.append(a['href'][1:])
   if tag=='img':self.images.append(a['src'])
 g=Guide();g.feed((root/'server/wwwroot/quick-start.html').read_text())
-assert len(g.ids)==9 and set(g.anchors)<=set(g.ids)
+assert len(g.sections)==9 and set(g.anchors)<=set(g.ids)
 for name in g.images:assert (root/'server/wwwroot'/name).is_file(),name
 for name in ['README.md','BUILD-LOCALLY.md','linux/README.md','ios/README.md']:
  p=root/name
@@ -57,14 +58,19 @@ label=(root/'installer/Recover-Previous.ps1').read_text()
 assert 'Supported program versions: '+version+' only (library format 7)' in label
 print('PASS Quick Start title/header/recovery guidance and Windows recovery allowlist match the current release')
 
-# Current customer entry points and update instructions must agree with the release.
+
+# Public installer links can deliberately lag source previews. Validate their
+# labels and matching installed Help rather than requiring an unpublished tag.
 repo=root.parent
-for name in ['README.md','SUPPORT.md']:
- text=(repo/name).read_text()
- assert 'releases/tag/v'+version+'-preview' in text, name+' must link the current installer release'
- assert 'Carribrary-Help-'+version+'.md' in text, name+' must link current Help'
-for label,tag in re.findall(r'\[([^\]]+)\]\(https://github.com/MadZombie83/Carribrary/releases/tag/v([^)]*)\)',(repo/'README.md').read_text()):
- if 'preview' in label.lower():assert tag.removesuffix('-preview') in label,'Download label and destination disagree'
+if (repo/'README.md').is_file() and (repo/'SUPPORT.md').is_file():
+ readme=(repo/'README.md').read_text();support=(repo/'SUPPORT.md').read_text()
+ links=re.findall(r'\[([^\]]+)\]\(https://github.com/MadZombie83/Carribrary/releases/tag/v([^)]*)\)',readme)
+ for label,tag in links:
+  if 'preview' in label.lower():assert tag.removesuffix('-preview') in label,'Download label and destination disagree'
+ if links:
+  published=links[0][1].removesuffix('-preview')
+  assert 'releases/tag/v'+published+'-preview' in support
+  assert 'Carribrary-Help-'+published+'.md' in support
 assert 'There is no automatic update feed.' not in body
 assert 'Server update notices' in body
-print('PASS current download labels, support links and update-notice instructions agree')
+print('PASS update guidance and available public installer labels are consistent')

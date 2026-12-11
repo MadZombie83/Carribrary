@@ -1,4 +1,4 @@
-# Carribrary 2.0.64
+# Carribrary 2.0.65
 
 Developed by **Chezburber Studios**. Support: **chezburbermerch@gmail.com**.
 
@@ -13,12 +13,12 @@ Carribrary-owned code is [source-available proprietary software](LICENSE.txt). T
 ## Choose your next step
 
 - **Installing a package:** [START-HERE.txt](START-HERE.txt), then [INSTALLER-GUIDE.txt](INSTALLER-GUIDE.txt).
-- **Everyday use:** [current Help](../Carribrary-Help-2.0.64.md). Inside Carribrary, use Help in the top banner.
+- **Everyday use:** [current Help](../Carribrary-Help-2.0.65.md). Inside Carribrary, use Help in the top banner.
 - **Linux or Pi:** [linux/README.md](linux/README.md).
 - **iPhone:** use the hosted browser companion; see [ios/README.md](ios/README.md).
 - **Building source:** [BUILD-LOCALLY.md](BUILD-LOCALLY.md). Source ZIPs do not install the app.
 - **Advanced hosting/recovery:** [ADVANCED-OPERATIONS.md](ADVANCED-OPERATIONS.md).
-- **Testing this preview:** [release checklist](distribution/RELEASE-2.0.64.md), [validation](distribution/VALIDATION-2.0.64.md), and [implementation report](distribution/SELF-SERVICE-IMPLEMENTATION-REPORT.md).
+- **Testing this preview:** [release checklist](distribution/RELEASE-2.0.65.md), [validation](distribution/VALIDATION-2.0.65.md), [manual accessibility checklist](distribution/ACCESSIBILITY-MANUAL-CHECKLIST-2.0.65.md), and [implementation report](distribution/SELF-SERVICE-IMPLEMENTATION-REPORT.md).
 
 ## Start with the basics
 
@@ -33,13 +33,13 @@ The local dashboard is `http://localhost:4173` on the server computer. Localhost
 
 ## Current release boundaries
 
-Library format is **7**; administrator credentials are format **2**. Make a complete portable backup before upgrading. Earlier server programs cannot preserve the new data. Program-only recovery currently accepts 2.0.64; guided complete data recovery is separate.
+Library format is **7**; administrator credentials are format **2**. Make a complete portable backup before upgrading. Earlier server programs cannot preserve the new data. Program-only recovery currently accepts 2.0.65; guided complete data recovery is separate.
 
 Self-checkout, self-return reports and kiosks default OFF independently. A borrower return report leaves the book on loan until a librarian confirms physical receipt. Physical library cards do not require online accounts. Encrypted borrower personal reading is separate from librarian circulation data.
 
 Update Android through Google Play and refresh browser apps after updating the server.
 
-Older release notes and older versioned Help files are historical records, not current instructions. Use the 2.0.64 guide above.
+Older release notes and older versioned Help files are historical records, not current instructions. Use the 2.0.65 guide above.
 
 ## Developer records
 
@@ -47,10 +47,11 @@ Developer/tester work follows [FEATURE-FREEZE.md](FEATURE-FREEZE.md), [documenta
 
 ## Recent source changes
 
+- **2.0.65:** Baseline security headers, shared keyboard/forced-color styling, skip navigation and modal drawer focus isolation. See the validation notes for scope and remaining assistive-technology testing.
 - **2.0.64:** Android batch camera controls keep Close outside the preview; an optional automatic ISBN lookup switch remembers the phone's preference. Keyboard/HID scanners can submit a batch ISBN with Enter. Physical device tests are still needed.
 - **2.0.63:** Generic, reciprocal Windows Shared HTTPS setup lets the app already running Caddy host another app. Existing pairings and hosting roles are preserved.
 - **Earlier previews:** Shared browser API handling, guided independent-library setup and household reader PWA installation remain included.
 
-See the [current release notes](distribution/RELEASE-2.0.64.md) and
-[validation](distribution/VALIDATION-2.0.64.md) for completed checks and remaining
+See the [current release notes](distribution/RELEASE-2.0.65.md) and
+[validation](distribution/VALIDATION-2.0.65.md) for completed checks and remaining
 acceptance tests. Source downloads do not install or update a running server.

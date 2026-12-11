@@ -2,7 +2,7 @@
 
 **A shelf worth sharing.** Carribrary helps a household, church, reading group or small community organize physical books, lend them to people and keep reading together.
 
-Developed by **Chezburber Studios**. This inventory describes **2.0.64-preview source**, checked November 29, 2026. Published server installers are **2.0.64-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.64.md).
+Developed by **Chezburber Studios**. This inventory describes **2.0.65-preview source**, checked December 10, 2026. Published server installers are **2.0.64-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.65.md).
 
 ## 1. One library, several ways to use it
 
@@ -206,3 +206,14 @@ The server is **free and source-available proprietary software**, not open sourc
 - Shared HTTPS hosting changes still require the documented restart and real Windows/cellular checks.
 
 - Android 2.0.64 source adds a persistent automatic batch ISBN lookup preference, camera controls outside the bounded preview, and Enter-to-queue support for keyboard scanners. Device acceptance is pending.
+
+## Security and accessibility source update (2.0.65)
+
+- Baseline anti-framing, referrer, content-type and browser-permission headers alongside existing authentication and stricter route policies.
+- Shared visible keyboard focus, skip navigation, forced-color and reduced-motion support.
+- Mobile navigation exposes modal state, isolates background controls and restores focus on close.
+- Dashboard grids and sidebar adapt to enlarged text; the public library title can be scrolled with the keyboard.
+- Automated results and remaining manual checks are documented in [validation](home-library-native/distribution/VALIDATION-2.0.65.md). Accessibility work targets WCAG 2.2 AA; complete conformance and legal ADA compliance are not certified.
+- Existing optional FCC connected-reading integration uses one-time linking codes and reader-scoped, revocable access. It does not grant access to encrypted private notes/history.
+
+Server installers remain 2.0.64 until the 2.0.65 packages are built and verified.

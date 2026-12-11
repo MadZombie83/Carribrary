@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -99,7 +101,7 @@ import java.util.concurrent.atomic.AtomicBoolean
      }else{
       AndroidView(
        factory={preview},
-       modifier=Modifier.fillMaxSize(),
+       modifier=Modifier.fillMaxSize().semantics{contentDescription="Camera preview. Point the camera at a barcode."},
        update={view->
         view.setOnTouchListener{_,event->
          if(event.action==MotionEvent.ACTION_UP){

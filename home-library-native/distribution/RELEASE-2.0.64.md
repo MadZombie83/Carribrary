@@ -13,4 +13,4 @@ Android's batch ISBN field accepts Enter from a Bluetooth/USB keyboard scanner.
 Use keyboard/HID mode, EAN-13 support, and an Enter suffix. Specific hardware
 compatibility and the physical camera fix require owner testing.
 
-[Help](../../Carribrary-Help-2.0.64.md) · [Validation](VALIDATION-2.0.64.md).
+[Help](../../Carribrary-Help-2.0.64.md) · [Validation](VALIDATION-2.0.64.md) · [Manual accessibility checklist](ACCESSIBILITY-MANUAL-CHECKLIST-2.0.64.md).

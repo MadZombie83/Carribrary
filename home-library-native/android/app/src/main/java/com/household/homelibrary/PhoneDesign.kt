@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
@@ -32,7 +34,7 @@ val phoneTypography=Typography().let{it.copy(headlineMedium=it.headlineMedium.co
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
    LibraryBrandIcon(state)
    if(state.optString("libraryIcon192").isBlank())Icon(painterResource(R.drawable.nav_catalog),null,tint=colors.onPrimary,modifier=Modifier.size(34.dp))
-   Column(Modifier.weight(1f)){Text(state.optString("libraryName","Carribrary"),style=MaterialTheme.typography.headlineMedium,color=colors.onPrimary);val subtitle=state.optString("bannerSubtitle","A shelf worth sharing");if(subtitle.isNotBlank())Text(subtitle,style=MaterialTheme.typography.bodySmall,color=colors.tertiary)}
+   Column(Modifier.weight(1f)){Text(state.optString("libraryName","Carribrary"),style=MaterialTheme.typography.headlineMedium,color=colors.onPrimary,modifier=Modifier.semantics{heading()});val subtitle=state.optString("bannerSubtitle","A shelf worth sharing");if(subtitle.isNotBlank())Text(subtitle,style=MaterialTheme.typography.bodySmall,color=colors.tertiary)}
    if(onRequests!=null)BadgedBox(badge={if(requests>0)Badge{Text(if(requests>99)"99+" else requests.toString())}}){IconButton(onClick=onRequests){Icon(painterResource(R.drawable.nav_bell),"Admin notifications: $requests",tint=colors.onPrimary)}}
    TextButton(onClick=onHelp,colors=ButtonDefaults.textButtonColors(contentColor=colors.onPrimary)){Text("Help")}
   }
@@ -92,7 +94,7 @@ val phoneTypography=Typography().let{it.copy(headlineMedium=it.headlineMedium.co
 
 @Composable fun PhoneSectionHeading(title:String,description:String){
  Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
-  Text(title,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary)
+  Text(title,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary,modifier=Modifier.semantics{heading()})
   Text(description,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
  }
 }

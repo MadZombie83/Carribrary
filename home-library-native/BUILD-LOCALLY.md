@@ -1,4 +1,4 @@
-# Build Carribrary 2.0.64 locally — developers only
+# Build Carribrary 2.0.65 locally — developers only
 
 Normal users install a server package from GitHub Releases and obtain the optional Android companion from Google Play when published. They do not need this guide. Invited APK testers use distribution/ANDROID-TESTING.md.
 
@@ -97,18 +97,17 @@ Build the version in the extracted source folder. For the Windows Shared HTTPS p
 
 Build the updated server packages and native Android to deliver synchronized Help; browser PWAs receive it from the rebuilt server after refresh. Current library/credential formats are 7/2. Existing data and signing keys stay outside source folders. Create and verify a complete backup before installing your output. No source download itself updates an installed server.
 
-## Optional workspace launcher
+## This laptop’s active workspace
 
-The repository root includes a packaging launcher for a Linux development
-workspace. Configure a private `.tools` directory or link there to the existing
-Carribrary compiler cache. Keep it out of source control. From the repository
-root, run:
+From /home/derrick/Carribrary, use the configured workspace launcher:
 
 ```sh
 python3 scripts/build-packages.py --check
 python3 scripts/build-packages.py
 ```
 
-Finished files go to `release/VERSION/`. Add `--target windows` to build only
-the Windows installer. The original builder also accepts `--output-dir PATH`
-and keeps its existing output behavior when that option is omitted.
+It selects this laptop's existing compiler cache and Android SDK and puts
+finished packages in release/VERSION/. For Windows only, add --target windows.
+See ../FREEBUFF-START-HERE.md for the complete handoff. The underlying builder
+accepts --output-dir when a different output location is needed. Its default
+output remains the source parent when invoked directly.

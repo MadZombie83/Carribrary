@@ -72,7 +72,7 @@ header>#library-brand-icon{float:left;margin-right:.8rem}
 .borrower-shell dialog :is(input,textarea){min-width:0}
 .borrower-shell :is(button,input,textarea,select,summary,a):focus-visible{outline:3px solid #a87800;outline-offset:3px}
 .borrower-shell #auth-panel{max-width:480px;margin:1rem auto;padding:1.25rem;background:white;border:1px solid var(--line);border-radius:16px}
-.borrower-shell #auth-panel h2{font:1.5rem Georgia,serif;color:var(--ink)}
+.borrower-shell #auth-panel :is(h1,h2){font:1.5rem Georgia,serif;color:var(--ink)}
 @media(max-width:700px){.borrower-shell header{padding:.85rem 1rem;padding-top:max(.85rem,env(safe-area-inset-top));gap:.6rem}.borrower-shell .brand{font-size:1.15rem}.borrower-shell main{padding:1rem 1rem calc(6.5rem + env(safe-area-inset-bottom))}.borrower-shell #borrower-nav{position:fixed;inset:auto 0 0;z-index:5;margin:0;padding:.4rem .4rem calc(.4rem + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem;background:#fffffff5;border:0;border-top:1px solid var(--line);backdrop-filter:blur(12px)}.borrower-shell #borrower-nav button{flex-direction:column;justify-content:center;gap:.2rem;padding:.4rem .15rem;min-height:58px;font-size:.7rem;border-radius:9px;line-height:1.4}.borrower-shell #borrower-nav button span{overflow-wrap:anywhere}.borrower-shell .grid{grid-template-columns:1fr}.borrower-view-heading h1{font-size:1.7rem}.borrower-shell .toolbar label:not(.search){width:100%}.borrower-shell .toolbar .search{flex:1 1 100%}.borrower-settings-card{padding:1rem}.borrower-shell dialog{padding:1rem}.borrower-shell #account-menu{font-size:.72rem;padding:.5rem .65rem}.borrower-shell .book{padding:1rem}.borrower-shell .borrower-book-actions [data-edit]{flex:1 1 60%}}
 @media(prefers-reduced-motion:reduce){.borrower-shell *{scroll-behavior:auto!important;transition:none!important}}
 @media(forced-colors:active){.borrower-shell header,.borrower-shell #borrower-nav{background:Canvas;color:CanvasText}.borrower-shell .brand small{color:CanvasText}.borrower-shell button[aria-current],.borrower-settings-card{border:1px solid CanvasText}}
@@ -92,7 +92,7 @@ header>#library-brand-icon{float:left;margin-right:.8rem}
 :root[data-custom-palette] body{color:var(--text);background-color:var(--page)}
 :root[data-custom-palette] :is(article,.book,.person,.empty,dialog,.dashboard-card,.borrower-settings-card,#admin-tools,.preview-book){background:var(--surface);color:var(--text);border-color:var(--line)}
 :root[data-custom-palette] :is(input,select,textarea,button.secondary){background:var(--surface);color:var(--ink);border-color:var(--line)}
-:root[data-custom-palette] :is(.muted,.help,.note,.eyebrow,.stat span,.copy-id,footer){color:var(--muted)}
+:root[data-custom-palette] :is(.muted,.help,.note,.eyebrow,.stat span,.copy-id,footer:not(.welcome-footer)){color:var(--muted)}
 :root[data-custom-palette] :is(.borrower-settings-card,.book,.person) h2{color:var(--ink)}
 :root[data-custom-palette] .admin-shell .admin-header{background:var(--surface)}
 :root[data-custom-palette] .admin-shell .admin-mobile-nav{background:var(--surface)!important}
@@ -157,7 +157,7 @@ header>#library-brand-icon{float:left;margin-right:.8rem}
 .borrower-settings-card{background:var(--surface);border-radius:18px;box-shadow:var(--reader-shadow);margin:0;padding:1.3rem}
 .borrower-settings-card h2{font-weight:500;font-size:1.4rem}.borrower-settings-card :is(.help,p){line-height:1.7}
 .borrower-help{grid-column:1/-1}.borrower-help details[open]{max-width:78ch}.borrower-shell #auth-panel{max-width:520px;padding:2rem;margin:2rem auto;border-radius:22px;box-shadow:var(--reader-shadow);background:var(--surface)}
-.borrower-shell #auth-panel h2{font-size:1.8rem;font-weight:500}.borrower-shell #auth-panel form{display:grid;gap:.8rem}.borrower-shell #auth-panel form label{margin:0}.borrower-shell #auth-panel>p:not(.eyebrow),.borrower-shell #auth-content>p{color:var(--muted);font-size:.9rem}
+.borrower-shell #auth-panel h2{font-size:1.8rem;font-weight:500}.borrower-shell #auth-content h2{font-size:1.35rem;font-weight:600;margin:.25rem 0 .7rem}.borrower-shell #auth-panel form{display:grid;gap:.8rem}.borrower-shell #auth-panel form label{margin:0}.borrower-shell #auth-panel>p:not(.eyebrow),.borrower-shell #auth-content>p{color:var(--muted);font-size:.9rem}
 .borrower-shell #my-requests{background:var(--surface);border-radius:18px}.borrower-shell #my-requests h2{font-weight:500}.borrower-shell .borrower-book-actions [data-edit]{background:var(--surface)}
 .companion-pairing{min-height:100dvh}
 .companion-pairing main{max-width:620px;margin:2rem auto;padding:2rem;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--reader-shadow)}

@@ -53,6 +53,7 @@ builder.Services.AddSingleton(sp=>new PushNotifications(data,settings.PublicCata
 builder.Services.AddHttpClient("registration-verification",client=>client.Timeout=TimeSpan.FromSeconds(8)).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
 builder.Services.AddSingleton(sp=>new RegistrationProtection(sp.GetRequiredService<IHttpClientFactory>().CreateClient("registration-verification"),builder.Configuration["BorrowerSecurity:TurnstileSiteKey"]??"",builder.Configuration["BorrowerSecurity:TurnstileSecretKey"]??"",settings.PublicCatalogOrigin));
 builder.Services.AddSingleton(sp=>new BorrowerAccounts(data));
+builder.Services.AddSingleton(sp=>new ReaderLinkStore(data));
 builder.Services.AddSingleton(sp=>new PurchaseSuggestions(data,sp.GetRequiredService<IDataProtectionProvider>()));
 builder.Services.AddSingleton(sp=>new PatronCards(data,sp.GetRequiredService<IDataProtectionProvider>(),settings.RecoveryReviewRequired));
 builder.Services.AddSingleton(sp=>new BorrowerVault(data));
@@ -98,11 +99,20 @@ var localAdministrators=app.Services.GetRequiredService<LocalAdministrators>();
 identityHolder=app.Services.GetRequiredService<Identity>();appGateway=app.Services.GetRequiredService<NetworkGateway>();var store=app.Services.GetRequiredService<Store>();
 if(settings.GatewayPort>0)_ = appGateway.Certificate;
 if(newLibrary&&settings.InitialLibraryName!="")store.Apply(new("setLibraryName",JsonSerializer.SerializeToElement(new{libraryName=NetworkHosting.Name(settings.InitialLibraryName)},Library.Json),store.Read().Revision));
+if(!settings.RecoveryRehearsal&&!settings.RecoveryReviewRequired)app.Services.GetRequiredService<ReaderLinkStore>().Migrate(store);
 store.Changed+=app.Services.GetRequiredService<LibraryInsights>().Observe;foreach(var deleted in app.Services.GetRequiredService<BorrowerAccounts>().PendingVaultDeletes())try{app.Services.GetRequiredService<BorrowerVault>().Delete(deleted);app.Services.GetRequiredService<BorrowerAccounts>().CompleteVaultDelete(deleted);}catch(Microsoft.Data.Sqlite.SqliteException){app.Logger.LogWarning("Encrypted-vault cleanup is pending. Check storage permissions and restart the server.");}
 if(args.Contains("--prepare-network-gateway")){_ = appGateway.Certificate;WindowsHostingReadiness.Mark(Path.Combine(data,"network-gateway-ready-"+app.Services.GetRequiredService<NetworkHosting>().Join.Id));Console.WriteLine("Private library connection certificate prepared.");return;}
 if(args.Contains("--prepare-windows-identity")){Console.WriteLine("Windows HTTPS identity prepared for the Carribrary service.");return;}
 if(args.Length>=2&&args[0] is "--import" or "--import-db"){store.Import(args[1],args[0]=="--import-db");Console.WriteLine($"Imported {store.Read().State.Books.Count} copies into {data}");return;}
 if(args.Length>=2&&args[0]=="--restore-encrypted"){var state=store.RestoreEncrypted(File.ReadAllBytes(args[1]));store.Apply(new("restore",JsonSerializer.SerializeToElement(state,Library.Json),store.Read().Revision));Console.WriteLine("Encrypted backup restored.");return;}
+app.Use(async(context,next)=>{
+ context.Response.Headers["X-Frame-Options"]="DENY";
+ context.Response.Headers["Content-Security-Policy"]="frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+ context.Response.Headers["X-Content-Type-Options"]="nosniff";
+ context.Response.Headers["Referrer-Policy"]="no-referrer";
+ context.Response.Headers["Permissions-Policy"]="camera=(self), microphone=(), geolocation=()";
+ await next();
+});
 // This discovery endpoint only answers a same-machine, direct request to the public listener.
 app.Use(async (context,next)=>{
  if(context.Request.Path=="/api/shared-https-probe"){
@@ -151,7 +161,7 @@ app.Use(async(context,next)=>{
    // Login assets expose only intentional public name/icon/palette branding, never administrative data.
    var path=context.Request.Path.Value??"/";
    var authenticationRoute=path is "/local-auth/health" or "/local-auth/status" or "/local-auth/login" or "/local-auth/enroll" or "/local-auth/recover" or "/local-auth/logout";
-   var loginAsset=context.Request.Method is "GET" or "HEAD" && path is "/login" or "/local-login.js" or "/styles.css" or "/favicon.ico" or "/branding" or "/branding-icon.png" or "/theme-palette.js" or "/theme-branding.js";
+   var loginAsset=context.Request.Method is "GET" or "HEAD" && path is "/login" or "/local-login.js" or "/accessibility.css" or "/styles.css" or "/favicon.ico" or "/branding" or "/branding-icon.png" or "/theme-palette.js" or "/theme-branding.js";
    var companionToken=context.Request.Headers[LocalAdministrators.CompanionHeader].ToString();
    // Revalidate the existing paired-browser credential on the inner proxy request,
    // including reused connections and the interval after outer proxy authorization.
@@ -166,12 +176,12 @@ app.Use(async(context,next)=>{
   }else if(context.Connection.LocalPort==settings.CatalogPort){
    context.Response.Headers["X-Robots-Tag"]="noindex, nofollow, noarchive";
    if(context.Request.Method is not ("GET" or "HEAD")){
-    if(context.Request.Method!="POST"||!System.Text.RegularExpressions.Regex.IsMatch(context.Request.Path.Value??"",@"^(/s/[^/]+/(requests|suggestions|insights)|/reading/(action|requests|history/preview)|/kiosk/(enroll|verify|preview|checkout|return|end)|/account/(self-service/(preview|checkout|return)|suggestions|registration-options|register|login|logout|forgot-password|reset|vault|action|requests|history/preview|deletion-preview|delete|insights|push|push/remove|push/test)|/companion/(enroll|logout|push|push/remove|push/test|api/[a-zA-Z0-9/_-]+))$")){context.Response.StatusCode=405;return;}
+    if(context.Request.Method!="POST"||!System.Text.RegularExpressions.Regex.IsMatch(context.Request.Path.Value??"",@"^(/s/[^/]+/(requests|suggestions|insights)|/reading/(action|requests|history/preview)|/reader-link/(claim|progress|revoke)|/kiosk/(enroll|verify|preview|checkout|return|end)|/account/(self-service/(preview|checkout|return)|suggestions|registration-options|register|login|logout|forgot-password|reset|vault|action|requests|history/preview|deletion-preview|delete|insights|push|push/remove|push/test|reader-link/(code|progress)|reader-links/revoke)|/companion/(enroll|logout|push|push/remove|push/test|api/[a-zA-Z0-9/_-]+))$")){context.Response.StatusCode=405;return;}
     if(!context.Request.HasJsonContentType()&&!(BackupVerification.IsUpload(context.Request.Path)&&BackupVerification.Binary(context.Request))){context.Response.StatusCode=415;return;}
-    if(context.Request.Headers.Origin.ToString()!=settings.PublicCatalogOrigin.TrimEnd('/')){context.Response.StatusCode=403;return;}
+    if(!context.Request.Path.StartsWithSegments("/reader-link")&&context.Request.Headers.Origin.ToString()!=settings.PublicCatalogOrigin.TrimEnd('/')){context.Response.StatusCode=403;return;}
     var bodyLimit=context.Features.Get<IHttpMaxRequestBodySizeFeature>();if(bodyLimit!=null&&!bodyLimit.IsReadOnly)bodyLimit.MaxRequestBodySize=BackupVerification.IsUpload(context.Request.Path)?BackupVerification.MaxRequestBytes:context.Request.Path.StartsWithSegments("/companion/api")?10*1024*1024:context.Request.Path=="/account/vault"?6*1024*1024:8192;
    }
-   if(!context.Request.Path.StartsWithSegments("/kiosk")&&!context.Request.Path.StartsWithSegments("/s")&&!context.Request.Path.StartsWithSegments("/reading")&&!context.Request.Path.StartsWithSegments("/companion")&&!context.Request.Path.StartsWithSegments("/account")&&context.Request.Path!="/robots.txt"&&context.Request.Path!="/"&&context.Request.Path!="/welcome.css"&&context.Request.Path!="/welcome.js"){context.Response.StatusCode=404;return;}
+   if(!context.Request.Path.StartsWithSegments("/kiosk")&&!context.Request.Path.StartsWithSegments("/s")&&!context.Request.Path.StartsWithSegments("/reading")&&!context.Request.Path.StartsWithSegments("/reader-link")&&!context.Request.Path.StartsWithSegments("/companion")&&!context.Request.Path.StartsWithSegments("/account")&&context.Request.Path!="/robots.txt"&&context.Request.Path!="/"&&context.Request.Path!="/welcome.css"&&context.Request.Path!="/welcome.js"){context.Response.StatusCode=404;return;}
   }else if(context.Connection.LocalPort==settings.PhonePort){
    if(!context.Request.IsHttps){context.Response.StatusCode=403;return;}
    if(context.Request.Path!="/mobile/pair"){
@@ -303,7 +313,7 @@ app.MapGet("/reading/{**leaf}",(string? leaf,HttpContext c)=>{
 DataControlsEndpoints.Map(app,settings,store,Admin,Mobile);
 CatalogBatch.Map(app,store,Admin,Mobile);
 LibraryInsights.Map(app,settings,store,Admin,Mobile);
-AccountEndpoints.Map(app,settings,store,Admin,Mobile);VaultEndpoints.Map(app,settings,store);
+AccountEndpoints.Map(app,settings,store,Admin,Mobile,app.Services.GetRequiredService<ReaderLinkStore>());VaultEndpoints.Map(app,settings,store);ReaderLinkEndpoints.Map(app,settings,store,app.Services.GetRequiredService<BorrowerAccounts>(),app.Services.GetRequiredService<ReaderLinkStore>());
 LocalAdminEndpoints.Map(app,settings,Admin,Mobile);
 CompanionEndpoints.Map(app,settings,store,Admin,Mobile);
 PushEndpoints.Map(app,settings,Admin);
@@ -323,13 +333,13 @@ app.MapMethods("/s/{token}/{**leaf}",new[]{"GET","HEAD"},async(string token,stri
  var filename=leaf switch{null or ""=>"catalog.html","catalog.js"=>"catalog.js","book-about.js"=>"book-about.js","catalog.css"=>"catalog.css","favicon.ico"=>"favicon.ico","powered-by-google.png"=>"powered-by-google.png","cover-credit.js"=>"cover-credit.js",_=>null};
  return filename==null?Results.NotFound():Results.File(Path.Combine(app.Environment.ContentRootPath,"wwwroot",filename),filename.EndsWith(".html")?"text/html":filename.EndsWith(".js")?"text/javascript":filename.EndsWith(".ico")?"image/x-icon":filename.EndsWith(".png")?"image/png":"text/css");
 }).RequireRateLimiting("personal-reading");
-var files=new HashSet<string>{"server-updates.js","dashboard-shell.js","dashboard-shell.css","ui-icons.js","form-workflow.js","library-artwork.js","library-artwork.css","public-connection.js","network-hosting.js","patron-cards.js","self-service-admin.js","scanner-ui.js","library-insights.js","appearance.js","portable-backups.js","backup-verification.js","catalog-import.js","renewals.js","theme-branding.js","theme-palette.js","theme-editor.js","sidebar-artwork.js","dashboard-accounts.js","admin-dashboard.js","admin-pages.js","admin-tool-inventory.js","settings-navigation.js","title-fit.js","admin-shell.css","reading-features.js","reading-list.js","library-branding.js","book-about.js","vendor/zxing-browser-0.2.1.min.js","quick-start.html","quick-start.css","quick-start.js","guide/catalog.png","guide/add-book.png","guide/checkout.png","help.html","help.js","help.json","index.html","local-dashboard.js","app.js","styles.css","library.js","copy-labels.js","camera.js","qr.js","qrcodegen.js","favicon.svg","favicon.ico","sw.js","devices.js","history.js","cover-credit.js","powered-by-google.png"};
+var files=new HashSet<string>{"server-updates.js","dashboard-shell.js","dashboard-shell.css","ui-icons.js","form-workflow.js","library-artwork.js","library-artwork.css","public-connection.js","network-hosting.js","patron-cards.js","self-service-admin.js","scanner-ui.js","library-insights.js","appearance.js","portable-backups.js","backup-verification.js","catalog-import.js","renewals.js","theme-branding.js","theme-palette.js","theme-editor.js","sidebar-artwork.js","dashboard-accounts.js","admin-dashboard.js","admin-pages.js","admin-tool-inventory.js","settings-navigation.js","title-fit.js","admin-shell.css","reading-features.js","reading-list.js","library-branding.js","book-about.js","vendor/zxing-browser-0.2.1.min.js","quick-start.html","quick-start.css","quick-start.js","guide/catalog.png","guide/add-book.png","guide/checkout.png","help.html","help.js","help.json","index.html","local-dashboard.js","app.js","accessibility.css","styles.css","library.js","copy-labels.js","camera.js","qr.js","qrcodegen.js","favicon.svg","favicon.ico","sw.js","devices.js","history.js","cover-credit.js","powered-by-google.png"};
 app.MapGet("/{**path}",(string? path,HttpContext c)=>{
  if(c.Connection.LocalPort==settings.CatalogPort&&(string.IsNullOrEmpty(path)||path is "welcome.css" or "welcome.js")){
   c.Response.Headers["Content-Security-Policy"]="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
   return string.IsNullOrEmpty(path)?WelcomePage.Render(store,app.Environment.ContentRootPath):Results.File(Path.Combine(app.Environment.ContentRootPath,"wwwroot",path!),path=="welcome.js"?"text/javascript":"text/css");
  }
- var localLogin=c.Connection.LocalPort==settings.AdminPort&&path is "login" or "local-login.js" or "styles.css" or "favicon.ico" or "branding" or "branding-icon.png" or "theme-palette.js" or "theme-branding.js";
+ var localLogin=c.Connection.LocalPort==settings.AdminPort&&path is "login" or "local-login.js" or "accessibility.css" or "styles.css" or "favicon.ico" or "branding" or "branding-icon.png" or "theme-palette.js" or "theme-branding.js";
  if(!Admin(c)&&!localLogin)return Results.NotFound();var file=string.IsNullOrEmpty(path)?"index.html":path;
  if(file=="branding")return Results.Json(new{libraryName=store.Read().State.LibraryName,libraryTheme=LibraryAppearance.Theme(store.Read().State),palette=CustomThemes.Selected(store.Read().State)});
  if(file=="branding-icon.png")return LibraryAppearance.IconFile(store,192,app.Environment.ContentRootPath);
