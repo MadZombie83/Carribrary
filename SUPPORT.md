@@ -4,9 +4,9 @@ Carribrary Server is free to use and is currently a public preview. Support is p
 
 ## Get started
 
-1. Download the installer for your computer from the [2.0.64 preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.64-preview).
+1. Download the installer for your computer from the [2.0.67 preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.67-preview).
 2. Follow the [installation guide](home-library-native/INSTALLER-GUIDE.txt). Most people do not need to download or build source code.
-3. Open Help in Carribrary for step-by-step setup and everyday tasks. The [installed 2.0.64 help guide](Carribrary-Help-2.0.64.md) is also available here.
+3. Open Help in Carribrary for step-by-step setup and everyday tasks. The [installed 2.0.67 help guide](Carribrary-Help-2.0.67.md) is also available here.
 4. Before updating or testing recovery, create and verify a complete backup and keep a copy on another device.
 
 ## Try the temporary public demo
@@ -43,7 +43,7 @@ Household readers open their personal link, then This device → Install reader 
 For testing, use the [baseline device checklist (2.0.60)](home-library-native/distribution/DEVICE-CHECKLIST-2.0.60.md). Older versioned Help and release documents are historical; use the guide matching your installed version.
 
 
-## Testing the current preview
+## Testing the earlier 2.0.64 preview
 
 Use [2.0.64 Help](Carribrary-Help-2.0.64.md) and the
 [2.0.64 validation notes](home-library-native/distribution/VALIDATION-2.0.64.md).
@@ -58,8 +58,8 @@ for the earlier routing checks retained by this release.
 
 ## Testing 2.0.65 source
 
-The current source is 2.0.65-preview; published installers remain 2.0.64-preview. Source builders use [2.0.65 Help](Carribrary-Help-2.0.65.md), [build instructions](home-library-native/BUILD-LOCALLY.md), [validation](home-library-native/distribution/VALIDATION-2.0.65.md) and the [manual accessibility checklist](home-library-native/distribution/ACCESSIBILITY-MANUAL-CHECKLIST-2.0.65.md). Report accessibility barriers with the affected page, browser/device, assistive technology and steps, keeping private records and links out of public reports.
+The 2.0.65 source preview is an earlier development snapshot. Source builders use [2.0.65 Help](Carribrary-Help-2.0.65.md), [build instructions](home-library-native/BUILD-LOCALLY.md), [validation](home-library-native/distribution/VALIDATION-2.0.65.md) and the [manual accessibility checklist](home-library-native/distribution/ACCESSIBILITY-MANUAL-CHECKLIST-2.0.65.md). Report accessibility barriers with the affected page, browser/device, assistive technology and steps, keeping private records and links out of public reports.
 
 ## Testing 2.0.67 source
 
-Use [2.0.67 Help](Carribrary-Help-2.0.67.md) and [release notes](home-library-native/distribution/RELEASE-2.0.67.md). FCC sharing is progress-only: titles, pages and finished state. The latest completed runtime/accessibility validation record is still 2.0.65; package inspection and new-release runtime testing are distinct.
+The 2.0.67 server installers are now published. Use [2.0.67 Help](Carribrary-Help-2.0.67.md) and [release notes](home-library-native/distribution/RELEASE-2.0.67.md). FCC sharing is progress-only: titles, pages and finished state. The latest completed runtime/accessibility validation record is still 2.0.65; package inspection and new-release runtime testing are distinct.

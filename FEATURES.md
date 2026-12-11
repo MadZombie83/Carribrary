@@ -2,7 +2,7 @@
 
 **A shelf worth sharing.** Carribrary helps a household, church, reading group or small community organize physical books, lend them to people and keep reading together.
 
-Developed by **Chezburber Studios**. This inventory describes **2.0.67-preview source**, checked December 11, 2026. Published server installers are **2.0.64-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.67.md).
+Developed by **Chezburber Studios**. This inventory describes **2.0.67-preview source**, checked December 11, 2026. Published server installers are **2.0.67-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.67.md).
 
 ## 1. One library, several ways to use it
 

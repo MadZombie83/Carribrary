@@ -18,7 +18,7 @@ See [demo instructions and feedback](TESTING-DEMO.md), including phone Home-scre
 
 ## Install
 
-Download the free server installer from the [2.0.64 public preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.64-preview): Windows EXE, Linux x86_64 Flatpak, or Pi ARM64 DEB. This is a testing release; make a complete backup before updating an existing library. The optional Android librarian companion is planned as a one-time US$15 Google Play purchase and is not yet publicly available. No Android APK or AAB is distributed here. Borrowers use their free browser/PWA link. iPhone librarians use the hosted Safari companion.
+Download the free server installer from the [2.0.67 public preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.67-preview): Windows EXE, Linux x86_64 Flatpak, or Pi ARM64 DEB. This is a testing release; make a complete backup before updating an existing library. The optional Android librarian companion is planned as a one-time US$15 Google Play purchase and is not yet publicly available. No Android APK or AAB is distributed here. Borrowers use their free browser/PWA link. iPhone librarians use the hosted Safari companion.
 
 Most users do not need source code or build tools. Follow [installation instructions](home-library-native/INSTALLER-GUIDE.txt), then Help in the app.
 
@@ -28,7 +28,7 @@ Carribrary-owned code is **source-available proprietary software**, not open sou
 
 ## Current preview
 
-Current public preview: **2.0.64-preview**, with verified owner-built Windows, Flatpak and Raspberry Pi installers on the release page. See [current Help](Carribrary-Help-2.0.64.md), [release details](home-library-native/distribution/RELEASE-2.0.64.md) and [validation](home-library-native/distribution/VALIDATION-2.0.64.md). This is not the final stable launch or a Google Play release. Keep a verified portable complete backup on another device before updating. Each independent library needs its own backup.
+Current public preview: **2.0.67-preview**, with verified owner-built Windows, Flatpak and Raspberry Pi installers on the release page. See [current Help](Carribrary-Help-2.0.67.md), [release details](home-library-native/distribution/RELEASE-2.0.67.md) and [latest completed runtime validation (2.0.65)](home-library-native/distribution/VALIDATION-2.0.65.md). This is not the final stable launch or a Google Play release. Keep a verified portable complete backup on another device before updating. Each independent library needs its own backup.
 
 Recent previews include guided **Libraries & network** setup, an installable **household reader PWA**, and Windows **Shared HTTPS** for apps using one Caddy host. The 2.0.64 source improves Android batch scanning and optional automatic ISBN lookup. Physical device checks remain ongoing; see validation for completed checks and remaining tests. Managed-slot complete recovery still needs assistance; see the documented limits before restoring.
 
@@ -38,7 +38,7 @@ Use [Discussions](https://github.com/MadZombie83/Carribrary/discussions) for set
 
 ## Developers and testers
 
-The current source preview is **2.0.67-preview**. The published server installer preview remains **2.0.64-preview** until new packages are built and verified.
+The current source preview is **2.0.67-preview**. The matching **2.0.67-preview** Windows, Flatpak and Pi installers are published.
 
 [Source validation](home-library-native/distribution/VALIDATION-2.0.65.md) records automated results and remaining device/assistive-technology checks. [Build source](home-library-native/BUILD-LOCALLY.md) or follow [Android test instructions](home-library-native/distribution/ANDROID-TESTING.md). Extract source into a new folder; keep keys, library data and private configuration out of Git. Most users should use the installers above.
 
@@ -50,4 +50,4 @@ This source includes the 2.0.65 security/accessibility improvements and the subs
 
 The 2.0.65 native suite passed 605 assertions and 22 automated accessibility scans; these results are historical and do not establish full WCAG/ADA conformance or certify subsequent changes. Real screen-reader, installed PWA and native-phone acceptance remain necessary. No 2.0.67 runtime validation record is claimed.
 
-`home-library-native/VERSION` is the release authority; run `scripts/version.py check` before building. The root `scripts/build-packages.py` launcher uses a configured private `.tools` cache and writes to `release/VERSION/`. Published installer links above remain unchanged until the 2.0.67 packages finish verification and publication.
+`home-library-native/VERSION` is the release authority; run `scripts/version.py check` before building. The root `scripts/build-packages.py` launcher uses a configured private `.tools` cache and writes to `release/VERSION/`. The verified 2.0.67 server installers and checksums are published at the download link above. Android files remain excluded.
