@@ -11,7 +11,7 @@ Carribrary Server is free to use and is currently a public preview. Support is p
 
 ## Borrower demo
 
-The public borrower demo is not available right now. See [demo status](TESTING-DEMO.md). Administrator trials are arranged individually.
+See [demo status](TESTING-DEMO.md). Administrator trials are arranged individually.
 
 ## Ask a question
 
