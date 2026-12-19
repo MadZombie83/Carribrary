@@ -6,7 +6,7 @@ Screenshots show the upcoming **2.0.68-preview** build. The current public sourc
 
 Desktop images use a 1440-pixel-wide viewport, with taller viewports where needed to show a complete dialog or page. Mobile images use a 390 × 844 browser viewport. The mobile companion image shows the hosted librarian browser/PWA interface; it is **not a native Android screenshot or a physical iPhone capture**. The theme shown is one sample configuration, not mandatory Carribrary branding.
 
-[Full feature list](FEATURES.md) · [Server downloads](https://github.com/MadZombie83/Carribrary/releases) · [Screenshot captions](docs/screenshots/2.0.68/SCREENSHOTS.md)
+[Full feature list](FEATURES.md) · [Server downloads](https://github.com/MadZombie83/Carribrary/releases)
 
 Click an image to open its full-size PNG, then download/save it for your post. Keep a caption such as “Carribrary — sample library; theme and artwork are customizable.” Features requiring setup or permission are described in the feature list.
 
