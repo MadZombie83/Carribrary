@@ -2,6 +2,8 @@
 
 Browser screenshots of the working **2.0.68-preview** app using the fictional **Meadow House Library** demo data. All books, people, borrowing records and cover artwork are sample material. No private library or real borrower information is shown.
 
+Screenshots show the upcoming **2.0.68-preview** build. The current public source and installer remain **2.0.67-preview**.
+
 Desktop screenshots use a 1440-pixel-wide viewport, with taller viewports where needed to show a complete dialog or page. Mobile screenshots use a 390 × 844 viewport and show the browser/PWA interface, not native Android or physical iPhone captures. The theme, name and artwork are customizable.
 
 ## 01 — Librarian dashboard
