@@ -4,9 +4,11 @@ Developed by **Chezburber Studios**. Support: **chezburbermerch@gmail.com**.
 
 A self-hosted library for physical books. Keep the server on a Windows, Linux or Raspberry Pi computer; librarians and borrowers connect to it.
 
-[Full feature list](FEATURES.md) · [Screenshot gallery](SCREENSHOTS.md)
+[Full feature list](FEATURES.md) · [Screenshot gallery — 2.0.68 preview](SCREENSHOTS.md)
 
-[![Carribrary librarian dashboard — fictional sample library](docs/screenshots/2.0.59/01-librarian-dashboard.png)](SCREENSHOTS.md)
+[![Carribrary librarian dashboard — fictional sample library](docs/screenshots/2.0.68/01-librarian-dashboard.png)](SCREENSHOTS.md)
+
+[View all 10 screenshots from the 2.0.68 preview →](SCREENSHOTS.md)
 
 ## Install
 
