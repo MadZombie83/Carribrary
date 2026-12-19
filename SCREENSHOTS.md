@@ -2,6 +2,8 @@
 
 Gallery captured from **Carribrary 2.0.68-preview** browser screens using the fictional **Meadow House Library** demo. The records, people, book covers and decorative artwork are demonstration material; no private library or real borrower information was used. These are screenshots of the working interface, not conceptual mockups.
 
+Screenshots show the upcoming **2.0.68-preview** build. The current public source and installer remain **2.0.67-preview**.
+
 Desktop images use a 1440-pixel-wide viewport, with taller viewports where needed to show a complete dialog or page. Mobile images use a 390 × 844 browser viewport. The mobile companion image shows the hosted librarian browser/PWA interface; it is **not a native Android screenshot or a physical iPhone capture**. The theme shown is one sample configuration, not mandatory Carribrary branding.
 
 [Full feature list](FEATURES.md) · [Server downloads](https://github.com/MadZombie83/Carribrary/releases) · [Screenshot captions](docs/screenshots/2.0.68/SCREENSHOTS.md)
