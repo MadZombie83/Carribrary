@@ -8,7 +8,7 @@ A self-hosted library for physical books. Keep the server on a Windows, Linux or
 
 [![Carribrary librarian dashboard — fictional sample library](docs/screenshots/2.0.68/01-librarian-dashboard.png)](SCREENSHOTS.md)
 
-[View all 10 screenshots from the 2.0.68 preview →](SCREENSHOTS.md)
+Screenshots show the upcoming **2.0.68-preview** build. The current public source and installer remain **2.0.67-preview**.
 
 ## Install
 
