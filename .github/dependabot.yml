@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: "gradle"
+    directory: "/home-library-native/android"
+    schedule:
+      interval: weekly
+  - package-ecosystem: "nuget"
+    directory: "/home-library-native/server"
+    schedule:
+      interval: weekly
+  - package-ecosystem: "nuget"
+    directory: "/home-library-native/tests"
+    schedule:
+      interval: weekly
+  - package-ecosystem: "nuget"
+    directory: "/home-library-native/tray"
+    schedule:
+      interval: weekly
