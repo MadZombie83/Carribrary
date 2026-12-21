@@ -1,0 +1,30 @@
+# Gitleaks configuration — Carribrary
+# Base: Chezburber Studios gitleaks base configuration (default rules enabled).
+# All allowlists below are documented false positives with evidence; see
+# docs/security/findings-register.md (SEC-CAR-004, SEC-CAR-005).
+title = "Chezburber Studios Gitleaks configuration — Carribrary"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Tooling dirs plus exact verified false-positive lines"
+paths = [
+  '''^\.security-tools/''',
+  '''^security-reports/''',
+  '''^node_modules/''',
+  '''^dist/''',
+  '''^build/''',
+  '''^release/''',
+  '''\.lock$''',
+]
+regexTarget = "line"
+regexes = [
+  # SEC-CAR-004: Cloudflare Turnstile public test sitekey and fixed dummy test
+  # secret used only by tests/RegistrationProtectionTests.cs fixtures.
+  '''"public-test-sitekey","private-test-secret-key-232"''',
+  '''secret=private-test-secret-key-232''',
+  # SEC-CAR-005: historical README sentence about saving a Google Books API key
+  # (no key value is present; the word "key" appears next to UI labels).
+  '''Saving a key through Library settings takes effect on the next request''',
+]

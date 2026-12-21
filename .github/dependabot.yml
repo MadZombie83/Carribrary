@@ -1,0 +1,72 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /home-library-native/server
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    open-pull-requests-limit: 10
+    labels: ["dependencies", "security", "dotnet"]
+    commit-message:
+      prefix: "deps(server)"
+    groups:
+      nuget-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+  - package-ecosystem: nuget
+    directory: /home-library-native/tray
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "security", "dotnet"]
+    commit-message:
+      prefix: "deps(tray)"
+  - package-ecosystem: nuget
+    directory: /home-library-native/tests
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "security", "dotnet"]
+    commit-message:
+      prefix: "deps(tests)"
+  - package-ecosystem: gradle
+    directory: /home-library-native/android
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "security", "android"]
+    commit-message:
+      prefix: "deps(android)"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: "ci(actions)"
