@@ -14,7 +14,7 @@
 | Release gate (`node scripts/security/release-gate.mjs`) | **PASS** (no open critical/high findings; medium/low open findings listed below) |
 | Tool runs | Gitleaks pass, Semgrep pass (no ERROR-level), OSV-Scanner no findings (NuGet/Gradle not covered — SEC-CAR-014), Trivy pass, Hypothesis fuzz pass |
 | Findings (register) | Critical 0, High 0, Medium 0, Low 6 open (incl. 1 coverage gap), False positives 5 (2 Gitleaks allowlisted, 3 Semgrep heuristics) |
-| Not executed | OWASP ZAP baseline (no Docker locally; CI job added and untested), CI workflows (not pushed), full .NET/native test suite in this setup |
+| Not executed | OWASP ZAP baseline scan locally (no Docker locally; CI job added), full .NET/native test suite in this setup |
 
 ## 2. Tool results
 
@@ -27,7 +27,7 @@ All tools were installed from `docs/security/tool-versions.lock` with checksum v
 | OSV-Scanner | 2.8.0 | `bash scripts/security/run-osv.sh` | PASS (0 entries) | **Coverage gap SEC-CAR-014:** no NuGet `packages.lock.json` and no Gradle lockfile, so .NET and Android dependencies were not checked |
 | Trivy | 0.77.0 | `bash scripts/security/run-trivy.sh` | PASS | Filesystem/config scan: 0 HIGH/CRITICAL, 0 other misconfigurations; no container image in repository |
 | Hypothesis fuzz | 6.177.1 | `bash scripts/security/run-fuzz.sh` | PASS | 3 properties: `scripts/release_version.py` parser accepts only the documented version shape, parses every valid version, refuses out-of-range patch numbers |
-| OWASP ZAP baseline | 2.17.1 image `sha256:d0fa...` | `run-zap-baseline.sh` / CI job | **NOT RUN** | No Docker engine in the audit environment. CI job added: builds `HomeLibrary.Server.csproj` with .NET 10 and starts a loopback server on ports 5081-5084 with a temporary data directory. Start command is untested and may need adjustment on first CI run |
+| OWASP ZAP baseline | 2.17.1 image `sha256:d0fa...` | `run-zap-baseline.sh` / CI job | **NOT RUN locally** | No Docker engine in the audit environment. CI job added: builds `HomeLibrary.Server.csproj` with .NET 10 and starts a loopback server on ports 5081-5084 with a temporary data directory. First CI run verified the start command: the server listened on `http://127.0.0.1:5081/` with `HOME_LIBRARY_DATA=.zap-test-data`; no port or start-command change was needed. The scan step now runs the ZAP container with host networking and a writable report mount |
 | AFL++ | — | — | NOT APPLICABLE | No C/C++ code (C#/.NET, Kotlin, Swift, Python, PowerShell, JS) |
 
 ## 3. Changes made in this setup
@@ -54,7 +54,7 @@ Full fields are in `docs/security/findings-register.md`.
 - **Tool failures:** none during the local run.
 - **Excluded from Semgrep:** `node_modules`, `.git`, `.security-tools`, `security-reports`, `docs/security`, `dist`, `build`, `release`, `.gradle`, files over 2 MB.
 - **Semgrep rules:** community registry rulesets fetched at run time (engine pinned, rule content not content-pinned); no account or paid rules.
-- **Untested:** OWASP ZAP baseline against the running server (no Docker; start command unverified); CI workflow execution; full native test suite, Android/iOS builds, installers and updaters in this setup; NuGet/Gradle dependency vulnerabilities (no lockfiles).
+- **Untested:** OWASP ZAP baseline scan locally (no Docker; the CI start command was verified in the first CI run); full native test suite, Android/iOS builds, installers and updaters in this setup; NuGet/Gradle dependency vulnerabilities (no lockfiles).
 - **No live borrower or household data was used.**
 
 ## 6. Regression and verification
