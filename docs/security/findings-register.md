@@ -1,6 +1,6 @@
 # Security findings register — Carribrary 2.0.67-preview
 
-Generated: 2026-12-21. Source of truth: `docs/security/findings-register.json` in the shared
+Generated: 2026-12-22. Source of truth: `docs/security/findings-register.json` in the shared
 `chezburber-security` repository (rendered per repository by `scripts/security/render-registers.mjs`).
 
 Open + closed findings: 11 (11 low).
