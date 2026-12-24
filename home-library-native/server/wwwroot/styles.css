@@ -64,3 +64,13 @@ form[aria-busy=true] :is(input,select,textarea){pointer-events:none;opacity:.7}
 .skip-link{position:fixed;left:1rem;top:-6rem;z-index:100;padding:.8rem 1rem;background:#fff;color:var(--ink,#153e46);border:2px solid currentColor;border-radius:8px;font-weight:600;text-decoration:none}
 .skip-link:focus{top:1rem}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.bug-report-dialog{width:min(720px,calc(100% - 2rem))}
+.bug-report-privacy{margin:0 0 1rem;font-size:.9rem;line-height:1.5}
+.bug-report-field{display:block;margin:0 0 .35rem;font-weight:600}
+.bug-report-preview{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;min-height:12rem}
+.bug-report-notes{min-height:5rem}
+.bug-report-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 .5rem}
+.bug-report-status{min-height:1.4em;margin:.25rem 0 0;font-size:.9rem}
+.bug-report-copy-source{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+@media(max-width:600px){.bug-report-dialog{width:calc(100% - 1rem);padding:1rem}}
