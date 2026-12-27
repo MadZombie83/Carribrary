@@ -4,9 +4,9 @@ Carribrary Server is free to use and is currently a public preview. Support is p
 
 ## Get started
 
-1. Download the installer for your computer from the [2.0.67 preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.67-preview).
+1. Download the installer for your computer from the [2.0.68 preview](https://github.com/MadZombie83/Carribrary/releases/tag/v2.0.68-preview).
 2. Follow the [installation guide](home-library-native/INSTALLER-GUIDE.txt). Most people do not need to download or build source code.
-3. Open Help in Carribrary for step-by-step setup and everyday tasks. The [installed 2.0.67 help guide](Carribrary-Help-2.0.67.md) is also available here.
+3. Open Help in Carribrary for step-by-step setup and everyday tasks. The [installed 2.0.68 help guide](Carribrary-Help-2.0.68.md) is also available here.
 4. Before updating or testing recovery, create and verify a complete backup and keep a copy on another device.
 
 ## Borrower demo
@@ -32,7 +32,7 @@ Suspected security vulnerabilities should be [reported privately](SECURITY.md), 
 
 ## Android availability
 
-The optional paid Android librarian companion is planned for Google Play after testing. There is no public APK or AAB download here. Borrowers do not need to buy the companion; they use the library's free browser/PWA link.
+The optional paid Android librarian companion is planned for Google Play after testing. A signed 2.0.68-preview preview APK is published on the preview release page for direct testing; no Play AAB is public. Borrowers do not need to buy the companion; they use the library's free browser/PWA link.
 
 ## Libraries & network and household reader installation
 
@@ -47,8 +47,8 @@ For testing, use the [baseline device checklist (2.0.60)](home-library-native/di
 
 Use [2.0.64 Help](Carribrary-Help-2.0.64.md) and the
 [2.0.64 validation notes](home-library-native/distribution/VALIDATION-2.0.64.md).
-Windows, Flatpak and Pi server installers are published. Android previews are
-for invited testing; there is no public APK download. Physical camera and
+Windows, Flatpak and Pi server installers are published. Android previews were
+for invited testing; the 2.0.64 release had no public APK download. Physical camera and
 Bluetooth/USB scanner checks remain pending.
 
 For two apps on one Windows computer, open **Settings & Tools → System & Advanced
@@ -62,4 +62,8 @@ The 2.0.65 source preview is an earlier development snapshot. Source builders us
 
 ## Testing 2.0.67 source
 
-The 2.0.67 server installers are now published. Use [2.0.67 Help](Carribrary-Help-2.0.67.md) and [release notes](home-library-native/distribution/RELEASE-2.0.67.md). FCC sharing is progress-only: titles, pages and finished state. The latest completed runtime/accessibility validation record is still 2.0.65; package inspection and new-release runtime testing are distinct.
+The 2.0.67 server installers were published. Use [2.0.67 Help](Carribrary-Help-2.0.67.md) and [release notes](home-library-native/distribution/RELEASE-2.0.67.md). FCC sharing is progress-only: titles, pages and finished state. The latest completed runtime/accessibility validation record is still 2.0.65; package inspection and new-release runtime testing are distinct.
+
+## Testing 2.0.68 source
+
+The 2.0.68-preview server installers, signed Android preview APK and documentation are published. Use [2.0.68 Help](Carribrary-Help-2.0.68.md), [release notes](home-library-native/distribution/RELEASE-2.0.68.md) and the [documentation set](docs/README.md). Connected reading shares tracker progress only; reconnect Family Command Center readers with fresh codes after updating. Shared HTTPS/FCC routing is Windows-only. The latest completed runtime/accessibility validation record remains 2.0.65; no 2.0.68 runtime validation record is claimed.

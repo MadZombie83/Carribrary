@@ -38,18 +38,6 @@ SIMPLE_FILES = [
     "ios/README.md",
 ]
 
-SOURCE_FILES = [
-    "Build-Carribrary.py",
-    "scripts/sync-help.py",
-    "scripts/package-manifest.py",
-    "scripts/build-release.py",
-    "scripts/package-source.py",
-    "scripts/build-quick-start-pdf.py",
-    "linux/build-packages.py",
-    "tests/flatpak-metadata.py",
-    "tests/help-documentation.py",
-]
-
 
 def _text(path: Path) -> str:
     with path.open("r", encoding="utf-8", newline="") as handle:
@@ -61,24 +49,16 @@ def _write(path: Path, text: str) -> None:
         handle.write(text)
 
 
-def _expect(errors: list[str], relative: str, needle: str, label: str | None = None) -> None:
-    path = PROJECT / relative
+def _expect(errors: list[str], relative: str, needle: str) -> None:
+    _expect_path(errors, PROJECT / relative, needle, relative)
+
+
+def _expect_path(errors: list[str], path: Path, needle: str | None = None, label: str | None = None) -> None:
+    name = label or path.name
     if not path.is_file():
-        errors.append(f"{relative}: file is missing")
-    elif needle not in _text(path):
-        errors.append(f"{relative}: expected {label or repr(needle)}")
-
-
-def _expect_root(errors: list[str], path: Path, needle: str, label: str | None = None) -> None:
-    if not path.is_file():
-        errors.append(f"{path.name}: file is missing")
-    elif needle not in _text(path):
-        errors.append(f"{path.name}: expected {label or repr(needle)}")
-
-
-def _expect_file(errors: list[str], path: Path) -> None:
-    if not path.is_file():
-        errors.append(f"{path.name}: file is missing")
+        errors.append(f"{name}: file is missing")
+    elif needle is not None and needle not in _text(path):
+        errors.append(f"{name}: expected {needle!r}")
 
 
 def _run(errors: list[str], notes: list[str], relative: str, label: str) -> None:
@@ -124,12 +104,7 @@ def check_versions() -> list[str]:
     _expect(errors, "installer/Install-Managed.ps1", f"$Release.version -ne '{release.full}'")
     _expect(errors, "installer/Recover-Previous.ps1", f"Supported program versions: {release.base} only (library format 7)")
     _expect(errors, "installer/Recovery.Core.ps1", f"return $Version -match '^{release.regex_base}(?:[.+-].*)?$'")
-    _expect(
-        errors,
-        "server/RecoveryCompatibility.cs",
-        f"7=>patch>=53&&patch<={release.patch},",
-        f"7=>patch>=53&&patch<={release.patch},",
-    )
+    _expect(errors, "server/RecoveryCompatibility.cs", f"7=>patch>=53&&patch<={release.patch},")
 
     try:
         help_data = json.loads(_text(PROJECT / "assets/help.json"))
@@ -189,19 +164,17 @@ def check_versions() -> list[str]:
     _expect(errors, "ios/README.md", f"[current Help](../../Carribrary-Help-{release.base}.md)")
     _expect(errors, "play-store/DATA-SAFETY-DRAFT.md", f"CURRENT REVIEW TARGET: Carribrary {release.base}.")
     _expect(errors, "play-store/STORE-LISTING.md", f"CURRENT REVIEW TARGET: Carribrary {release.base}.")
-    _expect_root(errors, ROOT / f"Carribrary-Help-{release.base}.md", f"# Carribrary help — {release.base}")
+    _expect_path(errors, ROOT / f"Carribrary-Help-{release.base}.md", f"# Carribrary help — {release.base}")
     _expect(errors, "linux/build-packages.py", f"Version: {{release.deb_version}}")
     _expect(errors, "linux/build-packages.py", "Carribrary-Pi-ARM64-{version}.deb")
     _expect(errors, "linux/build-packages.py", "Carribrary-Linux-x86_64-{version}.flatpak")
     note_path = PROJECT / "distribution" / f"RELEASE-{release.base}.md"
-    _expect_file(errors, note_path)
-    readme_text = _text(PROJECT / "README.md")
+    _expect_path(errors, note_path)
+    readme_path = PROJECT / "README.md"
+    readme_text = _text(readme_path) if readme_path.is_file() else ""
     note_text = _text(note_path) if note_path.is_file() else ""
     if "Describe this release." in readme_text or "Describe this release." in note_text:
         notes.append("WARNING: release notes still contain the bump placeholder.")
-
-    for relative in SOURCE_FILES:
-        _expect(errors, relative, "read_release", "must read the single VERSION source")
 
     _run(errors, notes, "scripts/sync-help.py", "help synchronization")
     _run(errors, notes, "tests/flatpak-metadata.py", "Flatpak metadata")

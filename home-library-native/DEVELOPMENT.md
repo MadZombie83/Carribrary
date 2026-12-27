@@ -1,4 +1,4 @@
-# Feature freeze — current 2.0.67
+# Feature freeze — current 2.0.68
 
 No new features. Read FEATURE-FREEZE.md. The versioned sections below are historical engineering records; use the current release notes, validation/checklist and the current Help for today's instructions. Documentation and regression/stability/security work remain authorized.
 

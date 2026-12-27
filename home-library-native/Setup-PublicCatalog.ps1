@@ -7,9 +7,42 @@ $Config = Get-Content $ConfigPath -Raw | ConvertFrom-Json
 $Proxy = Join-Path $PSScriptRoot 'public-proxy'
 New-Item -ItemType Directory -Force -Path $Proxy | Out-Null
 $Caddy = Join-Path $Proxy 'caddy.exe'
-if (-not (Test-Path $Caddy)) {
-    Write-Host 'Downloading the Windows x64 Caddy executable from caddyserver.com...'
-    Invoke-WebRequest -UseBasicParsing -Uri 'https://caddyserver.com/api/download?os=windows&arch=amd64' -OutFile $Caddy
+$CaddyVersion = '2.11.7'
+$CaddyArchiveSha256 = '0a1edc0b799512051c57071ce0e798d3f2cf67dc98171366f1d2b326072e3b06'
+$CaddyExeSha256 = '5f93a9bd555f3aac9d33af2756ba14b3519d8cca4ffd55256bdaeab444c9db2a'
+$CaddyArchive = Join-Path $Proxy "caddy-$CaddyVersion-windows_amd64.zip"
+$CaddyExtract = Join-Path $Proxy "caddy-$CaddyVersion-extract"
+function Test-CaddyFileHash([string]$Path, [string]$ExpectedSha256) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $ExpectedSha256
+}
+try {
+    if (-not (Test-CaddyFileHash -Path $Caddy -ExpectedSha256 $CaddyExeSha256)) {
+        $CaddyUrl = "https://github.com/caddyserver/caddy/releases/download/v$CaddyVersion/caddy_$($CaddyVersion)_windows_amd64.zip"
+        Write-Host "Downloading pinned Caddy $CaddyVersion for Windows x64 from the official GitHub release..."
+        Invoke-WebRequest -UseBasicParsing -Uri $CaddyUrl -OutFile $CaddyArchive
+        if (-not (Test-CaddyFileHash -Path $CaddyArchive -ExpectedSha256 $CaddyArchiveSha256)) {
+            throw 'The downloaded Caddy archive failed SHA-256 verification. No proxy executable was installed.'
+        }
+        if (Test-Path -LiteralPath $CaddyExtract) { Remove-Item -LiteralPath $CaddyExtract -Recurse -Force }
+        Expand-Archive -LiteralPath $CaddyArchive -DestinationPath $CaddyExtract -Force
+        $DownloadedCaddy = Join-Path $CaddyExtract 'caddy.exe'
+        if (-not (Test-Path -LiteralPath $DownloadedCaddy -PathType Leaf)) {
+            throw 'The verified Caddy archive does not contain caddy.exe.'
+        }
+        if (-not (Test-CaddyFileHash -Path $DownloadedCaddy -ExpectedSha256 $CaddyExeSha256)) {
+            throw 'The extracted Caddy executable failed SHA-256 verification. No proxy executable was installed.'
+        }
+        Stop-ScheduledTask -TaskName 'Home Library Public Catalog' -ErrorAction SilentlyContinue
+        try {
+            Move-Item -LiteralPath $DownloadedCaddy -Destination $Caddy -Force
+        } catch {
+            throw 'Could not replace public proxy caddy.exe. Stop the Home Library Public Catalog task and rerun setup.'
+        }
+    }
+} finally {
+    if (Test-Path -LiteralPath $CaddyArchive) { Remove-Item -LiteralPath $CaddyArchive -Force }
+    if (Test-Path -LiteralPath $CaddyExtract) { Remove-Item -LiteralPath $CaddyExtract -Recurse -Force }
 }
 $ProxyData = Join-Path $env:ProgramData 'HomeLibraryNative\public-proxy'
 New-Item -ItemType Directory -Force -Path $ProxyData | Out-Null
@@ -19,6 +52,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not secure the public proxy folder.' }
 if ($LASTEXITCODE -ne 0) { throw 'Could not grant proxy read/execute access.' }
 $Caddyfile = Join-Path $Proxy 'Caddyfile'
 @"
+{
+    admin off
+}
 ${Hostname} {
     reverse_proxy 127.0.0.1:$($Config.Library.CatalogPort)
 }

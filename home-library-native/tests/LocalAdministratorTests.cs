@@ -24,6 +24,74 @@ public static class LocalAdministratorTests {
 
   void Check(bool ok,string name){if(!ok)throw new Exception("FAILED: "+name);Console.WriteLine("PASS "+name);}
   LibraryError Failed(Action action){try{action();throw new Exception("Expected rejection");}catch(LibraryError e){return e;}}
+  var demoDirectory=Path.Combine(directory,"demo-access");Directory.CreateDirectory(demoDirectory);var demoCode=new string('k',43);
+  var demoKeptToken="";
+  Environment.SetEnvironmentVariable("CARRIBRARY_DEMO_CODE",demoCode);
+  try{
+   var demoBrowsers=new BrowserAdmins(demoDirectory,"https://demo.example",protection);
+   Check(demoBrowsers.DemoEnabled,"demo access mode follows the configured code");
+   var demoFirst=demoBrowsers.Enroll(demoCode,"Amazon review one");var demoSecond=demoBrowsers.Enroll(demoCode,"Amazon review two");
+   Check(demoFirst.Device.Demo&&demoSecond.Device.Demo,"demo access pairs browsers with the persistent demo flag");
+   Check(demoBrowsers.Resolve(demoFirst.Token)!=null&&demoBrowsers.Resolve(demoSecond.Token)!=null,"demo access code pairs more than one review browser");
+   Check(Failed(()=>demoBrowsers.Enroll(new string('x',43),"Wrong code")).Status==401,"a wrong code cannot use demo access");
+   var demoPhoneDirectory=Path.Combine(directory,"demo-phone");Directory.CreateDirectory(demoPhoneDirectory);
+   using(var demoIdentity=new Identity(demoPhoneDirectory,protection)){
+    using var demoKey=RSA.Create(2048);
+    var demoPairing=demoIdentity.StartPair("https://demo.example:7443",demo:true);
+    var demoSpki=Convert.ToBase64String(demoKey.ExportSubjectPublicKeyInfo());
+    var demoSignature=Convert.ToBase64String(demoKey.SignData(Encoding.UTF8.GetBytes("home-library-pair:v1:"+demoPairing.Code+":"+demoSpki),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1));
+    var demoPhone=JsonSerializer.SerializeToElement(demoIdentity.Enroll(new(demoPairing.Code,"Demo phone",demoSpki,demoSignature)),Library.Json);
+    using var demoCertificate=System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(Convert.FromBase64String(demoPhone.GetProperty("certificate").GetString()!));
+    Check(demoIdentity.Approved(demoCertificate)?.Demo==true,"phone paired from demo access carries the demo flag");
+    using var demoIdentityRestart=new Identity(demoPhoneDirectory,protection);
+    Check(demoIdentityRestart.Approved(demoCertificate)?.Demo==true,"demo phone flag survives restart");
+   }
+   var legacyPhoneDirectory=Path.Combine(directory,"legacy-phone");Directory.CreateDirectory(legacyPhoneDirectory);
+   string legacyCertificateBase64;
+   using(var legacyIdentity=new Identity(legacyPhoneDirectory,protection)){
+    using var legacyKey=RSA.Create(2048);
+    var legacyPairing=legacyIdentity.StartPair("https://demo.example:7443");
+    var legacySpki=Convert.ToBase64String(legacyKey.ExportSubjectPublicKeyInfo());
+    var legacySignature=Convert.ToBase64String(legacyKey.SignData(Encoding.UTF8.GetBytes("home-library-pair:v1:"+legacyPairing.Code+":"+legacySpki),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1));
+    var legacyPhone=JsonSerializer.SerializeToElement(legacyIdentity.Enroll(new(legacyPairing.Code,"Legacy phone",legacySpki,legacySignature)),Library.Json);
+    legacyCertificateBase64=legacyPhone.GetProperty("certificate").GetString()!;
+   }
+   using var legacyCertificate=System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(Convert.FromBase64String(legacyCertificateBase64));
+   using(var explicitNormalIdentity=new Identity(legacyPhoneDirectory,protection,false,true))Check(explicitNormalIdentity.Approved(legacyCertificate)?.Demo==false,"non-demo phone records keep their normal status in demo mode");
+   var legacyPhoneFile=Path.Combine(legacyPhoneDirectory,"devices.json");
+   var legacyNodes=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(legacyPhoneFile))!.AsArray();
+   foreach(var node in legacyNodes)node!.AsObject().Remove("demo");
+   File.WriteAllText(legacyPhoneFile,legacyNodes.ToJsonString(Library.Json));
+   using(var migratedPhoneIdentity=new Identity(legacyPhoneDirectory,protection,false,true))Check(migratedPhoneIdentity.Approved(legacyCertificate)?.Demo==true,"legacy phone records are marked as demo when demo mode is active");
+   using(var migratedPhoneRestart=new Identity(legacyPhoneDirectory,protection))Check(migratedPhoneRestart.Approved(legacyCertificate)?.Demo==true,"migrated demo phone stays restricted after demo mode is off");
+   demoKeptToken=demoSecond.Token;
+   demoBrowsers.Revoke(demoFirst.Device.Id);Check(demoBrowsers.Resolve(demoFirst.Token)==null&&demoBrowsers.Resolve(demoSecond.Token)!=null,"demo browser revocation is isolated");
+  }finally{Environment.SetEnvironmentVariable("CARRIBRARY_DEMO_CODE",null);}
+  var demoPersisted=new BrowserAdmins(demoDirectory,"https://demo.example",protection);
+  var demoBrowser=demoPersisted.Resolve(demoKeptToken);
+  Check(demoBrowser is {Demo:true},"demo browser flag persists after restart with the demo code removed");
+  var ordinaryBrowser=new BrowserAdmin("normal","Normal browser","hash",DateTimeOffset.UtcNow,DateTimeOffset.UtcNow.AddDays(1));
+  Check(CompanionEndpoints.BlockedAdminPath("local-admin/users/add",demoBrowser!.Demo)&&!CompanionEndpoints.BlockedAdminPath("local-admin/users/add",ordinaryBrowser.Demo),"demo browser stays blocked after demo mode is turned off");
+  Check(!new BrowserAdmins(Path.Combine(directory,"demo-off"),"https://demo.example",protection).DemoEnabled,"demo access is off without the environment code");
+  Check(CompanionEndpoints.BlockedAdminPath("DESKTOP/stop",true)&&CompanionEndpoints.BlockedAdminPath("BROWSER-ADMINS",true)&&CompanionEndpoints.BlockedAdminPath("LOCAL-ADMIN/users/add",true),"companion proxy blocks reserved paths regardless of letter case");
+  Check(!CompanionEndpoints.BlockedAdminPath("local-admin/users/add",false)&&!CompanionEndpoints.BlockedAdminPath("devices/pair",true)&&!CompanionEndpoints.BlockedAdminPath("devices/pair",false),"companion proxy allows phone pairing routes");
+  var ordinaryPhone=new Device("phone","Phone","certificate","key",DateTimeOffset.UtcNow.ToString("O"));
+  var restrictedPhone=ordinaryPhone with{Demo=true};
+  Check(CompanionEndpoints.AllowsMobileAdmin(ordinaryPhone,false)&&!CompanionEndpoints.AllowsMobileAdmin(ordinaryPhone,true)&&!CompanionEndpoints.AllowsMobileAdmin(restrictedPhone,false)&&!CompanionEndpoints.AllowsMobileAdmin(null,false),"phone management requires a non-demo paired phone and demo mode off");
+  var oldBrowserDirectory=Path.Combine(directory,"old-browser-state");Directory.CreateDirectory(oldBrowserDirectory);
+  var normalBrowserDirectory=Path.Combine(directory,"normal-browser-state");Directory.CreateDirectory(normalBrowserDirectory);
+  var oldId="0123456789abcdef0123456789abcdef";var oldSecret=new string('t',43);var oldToken=oldId+"."+oldSecret;
+  var oldHash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(oldSecret)));
+  var legacyBrowserState=JsonSerializer.SerializeToUtf8Bytes(new{grants=Array.Empty<object>(),devices=new[]{new{id=oldId,name="Old review browser",hash=oldHash,issued=DateTimeOffset.UtcNow,expires=DateTimeOffset.UtcNow.AddDays(1),revoked=false}}},Library.Json);
+  File.WriteAllBytes(Path.Combine(oldBrowserDirectory,"browser-admins.protected"),protection.CreateProtector("HomeLibrary.BrowserAdmins.v1").Protect(legacyBrowserState));
+  var normalBrowserState=JsonSerializer.SerializeToUtf8Bytes(new{grants=Array.Empty<object>(),devices=new[]{new{id=oldId,name="Normal browser",hash=oldHash,issued=DateTimeOffset.UtcNow,expires=DateTimeOffset.UtcNow.AddDays(1),revoked=false,demo=false}}},Library.Json);
+  File.WriteAllBytes(Path.Combine(normalBrowserDirectory,"browser-admins.protected"),protection.CreateProtector("HomeLibrary.BrowserAdmins.v1").Protect(normalBrowserState));
+  Environment.SetEnvironmentVariable("CARRIBRARY_DEMO_CODE",demoCode);
+  try{
+   Check(new BrowserAdmins(oldBrowserDirectory,"https://library.example",protection).Resolve(oldToken) is {Demo:true},"legacy browser records are marked as demo when demo mode is active");
+   Check(new BrowserAdmins(normalBrowserDirectory,"https://library.example",protection).Resolve(oldToken) is {Demo:false},"non-demo browser records keep their normal status in demo mode");
+  }finally{Environment.SetEnvironmentVariable("CARRIBRARY_DEMO_CODE",null);}
+  Check(new BrowserAdmins(oldBrowserDirectory,"https://library.example",protection).Resolve(oldToken) is {Demo:true},"migrated demo browser stays restricted after demo mode is off");
   // Seed a pre-login installation, including approved companions and a borrower.
   using var legacyStore=new Store(directory,protection);
   legacyStore.Apply(new("addBook",JsonSerializer.SerializeToElement(new{title="Legacy migration book",isbn="9780140328721"},Library.Json),legacyStore.Read().Revision));
@@ -34,7 +102,7 @@ public static class LocalAdministratorTests {
   var serverId=identity.ServerId;
   const string password="Local administrator test password 33";string savedRecovery,oldSession;
   using(var admins=new LocalAdministrators(directory,protection,clock)){
-   Check(browsers.Resolve(browser.Token)!=null&&identity.Approved(certificate)!=null&&identity.ServerId==serverId&&legacyStore.Read().State.Books[0].Title=="Legacy migration book","migration preserves existing inventory, Android identity and paired browser");
+   Check(browsers.Resolve(browser.Token)!=null&&!browser.Device.Demo&&identity.Approved(certificate)!=null&&identity.Approved(certificate)?.Demo==false&&identity.ServerId==serverId&&legacyStore.Read().State.Books[0].Title=="Legacy migration book","migration preserves existing inventory, Android identity and normal paired devices");
    Check(!admins.Configured&&!admins.Authorized(null),"unconfigured localhost does not authorize administrator access");
    var setup=File.ReadAllText(admins.SetupFile).Trim();
    Check(Failed(()=>admins.Enroll(new("Admin",password,new string('x',43)))).Status==401,"first visitor cannot enroll without private filesystem proof");

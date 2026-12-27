@@ -54,12 +54,12 @@ function render(data){
   root.append(list);
   if(data.entries?.length){
    const pages=node('h3','Current page shared with connected apps','setting-row__title');pages.style.margin='10px 0 6px';
-   const help=node('p','This updates the same current reading entry as My reading. Notes and full reading history stay in your encrypted private list.','help');
+   const help=node('p','This updates the same current reading entry as My reading. Only books marked Reading or Finished in the connected tracker are shared. Your encrypted private list stays separate.','help');
    help.id='reader-link-help';
    root.append(pages,help);
    for(const entry of data.entries)root.append(entryRow(entry));
   }else{
-   root.append(node('p','No current pages are linked yet. A current loan appears here after the linked app loads. Open My reading or a current loan in Family Command Center to set the page.','help'));
+   root.append(node('p','No current pages are linked yet. Books appear here when they are marked Reading or Finished in the connected tracker.','help'));
   }
  }
 }
@@ -95,7 +95,7 @@ function entryRow(entry){
  row.setAttribute('role','group');row.setAttribute('aria-label',`Reading entry ${entry.title||entry.copyId}`);
  const info=node('div');
  const title=node('h4',entry.title||entry.copyId,'setting-row__title');title.style.margin='0';
- info.append(title,node('div',`Page ${entry.currentPage}${entry.totalPages?` of ${entry.totalPages}`:''}${entry.dueDate?` · due ${when(entry.dueDate)}`:''}`,'setting-row__desc'));
+ info.append(title,node('div',`Page ${entry.currentPage}${entry.totalPages?` of ${entry.totalPages}`:''}`,'setting-row__desc'));
  const currentField=numberField('Current page',entry.currentPage,`Current page for ${entry.title||entry.copyId}`);
  const totalField=numberField('Total pages',entry.totalPages?entry.totalPages:'',`Total pages for ${entry.title||entry.copyId}`);
  const current=currentField.input,total=totalField.input;

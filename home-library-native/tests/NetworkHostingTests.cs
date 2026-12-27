@@ -19,6 +19,9 @@ static class NetworkHostingTests {
   Check(routes.Contains("127.0.0.1:4174")&&routes.Contains("127.0.0.1:4201")&&routes.Contains("admin off"),"secondary route preserves main route and disables proxy admin");
   if(!OperatingSystem.IsLinux())return;
   using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(90));
+  var inheritedDemo=new string('h',43);
+  var previousDemo=Environment.GetEnvironmentVariable("CARRIBRARY_DEMO_CODE");
+  Environment.SetEnvironmentVariable("CARRIBRARY_DEMO_CODE",inheritedDemo);
   HostedLibrary? first=null,second=null;
   try{
    first=await hosting.Create(new("First test library"),timeout.Token);second=await hosting.Create(new("Second test library"),timeout.Token);
@@ -38,9 +41,15 @@ static class NetworkHostingTests {
    using var alive=await http.GetAsync($"http://localhost:{first.AdminPort}/local-auth/health");Check(alive.IsSuccessStatusCode,"pausing second leaves first running");
    await hosting.Change(new(second.Id,true),timeout.Token);using(var response=await http.GetAsync($"http://localhost:{second.AdminPort}/local-auth/status")){using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync());Check(json.RootElement.GetProperty("configured").GetBoolean(),"resume retains second library administrator credentials and data");}Check(await Authenticated(first),"restarting second does not sign first library out");
    await hosting.SetHostname(second.Id,"kids.example.org",timeout.Token);Check(hosting.Routes().Single().Hostname=="kids.example.org","hostname applies to own child and route");
+   using(var request=new HttpRequestMessage(HttpMethod.Post,$"http://localhost:{second.CatalogPort}/companion/enroll")){
+    request.Headers.Add("Origin","https://kids.example.org");
+    request.Content=System.Net.Http.Json.JsonContent.Create(new{code=inheritedDemo,name="Inherited demo browser"});
+    using var response=await http.SendAsync(request);
+    Check(response.StatusCode==HttpStatusCode.Unauthorized,"hosted child library refuses the parent demo access code");
+   }
    await NetworkGatewayTests.Run(Path.Combine(directory,"bridge"),first,protection);
    await hosting.Change(new(second.Id,false),timeout.Token);var database=Path.Combine(root,second.Id,"data","library.sqlite");File.Move(database,database+".held");try{try{await hosting.Change(new(second.Id,true),timeout.Token);throw new Exception("Missing database silently replaced");}catch(LibraryError){Check(!File.Exists(database),"missing initialized database never replaced by an empty library");}}finally{File.Move(database+".held",database);}
    Check(!JsonSerializer.Serialize(hosting.Status(),Library.Json).Contains("protectedToken",StringComparison.OrdinalIgnoreCase),"status never reveals protected credentials");
-  }finally{if(second!=null)await hosting.Change(new(second.Id,false),CancellationToken.None);if(first!=null)await hosting.Change(new(first.Id,false),CancellationToken.None);}
+  }finally{Environment.SetEnvironmentVariable("CARRIBRARY_DEMO_CODE",previousDemo);if(second!=null)await hosting.Change(new(second.Id,false),CancellationToken.None);if(first!=null)await hosting.Change(new(first.Id,false),CancellationToken.None);}
  }
 }

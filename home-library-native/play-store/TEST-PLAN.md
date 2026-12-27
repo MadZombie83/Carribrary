@@ -1,4 +1,4 @@
-# Play test plan — current 2.0.53
+# Play test plan — current 2.0.68-preview
 
 Record device model, Android version, server platform/version, result and reproducible failures. Use fictional contacts and a separate test library.
 

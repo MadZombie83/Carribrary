@@ -1,4 +1,4 @@
-CARRIBRARY 2.0.67 — START HERE
+CARRIBRARY 2.0.68 — START HERE
 
 
 GET CARRIBRARY
@@ -9,10 +9,10 @@ Choose the release recommended by Chezburber Studios.
 The server is free. You do not need to build anything to install it.
 
 For installation, use the matching package:
-- Windows: Carribrary-Setup-2.0.67-preview.exe
-- Intel/AMD Linux desktop: Carribrary-Linux-x86_64-2.0.67-preview.flatpak
-- Pi 4/5 with 64-bit Pi OS: Carribrary-Pi-ARM64-2.0.67-preview.deb
-- Android librarian: optional paid Carribrary companion from Google Play when live
+- Windows: Carribrary-Setup-2.0.68-preview.exe
+- Intel/AMD Linux desktop: Carribrary-Linux-x86_64-2.0.68-preview.flatpak
+- Pi 4/5 with 64-bit Pi OS: Carribrary-Pi-ARM64-2.0.68-preview.deb
+- Android librarian: optional paid Carribrary companion from Google Play when live; a signed preview APK is on the official release page for direct testing
 - iPhone librarian: the server's /companion/ browser app
 
 FIRST SETUP
@@ -31,8 +31,9 @@ link for ordinary browsing/requests. Accounts add optional private TBR/reading.
 UPDATING
 1. Make a complete backup and keep its password separately.
 2. Install over the old server/app without uninstalling or clearing data.
-3. Update the Android companion through Google Play. Testers follow their test
-   instructions. Do not uninstall or clear the app just to update.
+3. Update the Android companion through Google Play when available, or install
+   the signed preview APK from the official release page. Testers follow their
+   test instructions. Do not uninstall or clear the app just to update.
 4. Refresh browser apps and check the library.
 
 Current data format is 7, credentials 2. Program rollback to older releases is

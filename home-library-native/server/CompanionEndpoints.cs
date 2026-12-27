@@ -3,6 +3,9 @@ using System.Net;
 namespace HomeLibrary;
 public sealed record BrowserEnrollment(string Code,string Name);
 public static class CompanionEndpoints {
+ public static bool BlockedAdminPath(string leaf,bool demo)=>leaf.StartsWith("desktop/",StringComparison.OrdinalIgnoreCase)||leaf.Equals("browser-admins",StringComparison.OrdinalIgnoreCase)||leaf.StartsWith("browser-admins/",StringComparison.OrdinalIgnoreCase)||(demo&&leaf.StartsWith("local-admin",StringComparison.OrdinalIgnoreCase));
+ // Demo mode and demo devices must never reach local administrator management.
+ public static bool AllowsMobileAdmin(Device? device,bool demoEnabled)=>!demoEnabled&&device is {Demo:false};
  public static void Map(WebApplication app,Settings settings,Store store,Func<HttpContext,bool> admin,Func<HttpContext,bool> mobile){
   bool Public(HttpContext c)=>c.Connection.LocalPort==settings.CatalogPort&&settings.PublicCatalogOrigin!="";
   foreach(var prefix in new[]{"/api","/mobile"}){
@@ -13,10 +16,10 @@ public static class CompanionEndpoints {
   app.MapPost("/companion/enroll",(BrowserEnrollment input,HttpContext c,BrowserAdmins browsers)=>{if(!Public(c))return Results.NotFound();var enrolled=browsers.Enroll(input.Code,input.Name);c.Response.Cookies.Append(BrowserAdmins.Cookie,enrolled.Token,new CookieOptions{Path="/companion",Secure=true,HttpOnly=true,SameSite=SameSiteMode.Strict,MaxAge=TimeSpan.FromDays(30)});return Results.Ok(new{paired=true});}).RequireRateLimiting("pair");
   app.MapPost("/companion/logout",(HttpContext c,BrowserAdmins browsers,PushNotifications push)=>{if(!Public(c))return Results.NotFound();var d=browsers.Resolve(c);if(d!=null){browsers.Revoke(d.Id);push.RemoveOwner("admin:"+d.Id);}c.Response.Cookies.Delete(BrowserAdmins.Cookie,new CookieOptions{Path="/companion",Secure=true,HttpOnly=true,SameSite=SameSiteMode.Strict});return Results.Ok(new{signedOut=true});});
   app.MapMethods("/companion/api/{**leaf}",new[]{"GET","POST"},async(string? leaf,HttpContext c,BrowserAdmins browsers,IHttpClientFactory factory)=>{
-   if(!Public(c))return Results.NotFound();if(browsers.Resolve(c)==null)throw new LibraryError("Pair this iPhone/browser with your library server.",401);
+   if(!Public(c))return Results.NotFound();var browser=browsers.Resolve(c);if(browser==null)throw new LibraryError("Pair this iPhone/browser with your library server.",401);
    // Authenticated, same-origin browser admin only. Never proxy arbitrary paths/hosts or redirects.
    if(leaf==null||!System.Text.RegularExpressions.Regex.IsMatch(leaf,@"^[a-zA-Z0-9/_-]+$")||leaf.Contains(".."))return Results.NotFound();
-   if(leaf.StartsWith("desktop/")||leaf.StartsWith("browser-admins/")||leaf=="browser-admins")throw new LibraryError("Manage paired browsers directly on the library server or native Android admin.",403);
+   if(BlockedAdminPath(leaf,browsers.DemoEnabled||browser.Demo))throw new LibraryError("Manage paired browsers and administrator accounts on the library server. The demo access code cannot change them.",403);
    using var req=new HttpRequestMessage(new HttpMethod(c.Request.Method),$"http://127.0.0.1:{settings.AdminPort}/api/"+leaf+c.Request.QueryString);
    req.Headers.TryAddWithoutValidation(LocalAdministrators.CompanionHeader,c.Request.Cookies[BrowserAdmins.Cookie]);
    req.Headers.TryAddWithoutValidation("Origin",$"http://127.0.0.1:{settings.AdminPort}");if(c.Request.Method=="POST"){req.Content=new StreamContent(c.Request.Body);req.Content.Headers.ContentType=new(leaf=="backup/verify"&&BackupVerification.Binary(c.Request)?"application/octet-stream":"application/json");}

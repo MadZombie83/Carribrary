@@ -4,7 +4,7 @@ public static class ReaderLinkTests {
  static void Bad(Action action,int? status=null){try{action();throw new Exception("Expected reader-link rejection");}catch(LibraryError e){if(status!=null)Check(e.Status==status,"expected status "+status);}}
  static JsonElement Obj(object value)=>JsonSerializer.SerializeToElement(value,Library.Json);
  public static void Run(string dir,IDataProtectionProvider protection){
-  Directory.CreateDirectory(dir);using var store=new Store(dir,protection);using var accounts=new BorrowerAccounts(dir);using var links=new ReaderLinkStore(dir);
+  Directory.CreateDirectory(dir);using var links=new ReaderLinkStore(dir);using var store=new Store(dir,protection,links);using var accounts=new BorrowerAccounts(dir,links);
   JsonElement Change(string action,object input)=>JsonSerializer.SerializeToElement(store.Apply(new(action,Obj(input),store.Read().Revision)),Library.Json).GetProperty("result");
   Change("addBook",new{isbn="9780140328721",title="Matilda",author="Roald Dahl"});
   Change("addBook",new{isbn="9780141439518",title="Pride and Prejudice",author="Jane Austen"});
@@ -24,46 +24,40 @@ public static class ReaderLinkTests {
   Change("saveReading",new{readerId=readerOne,copyId="BK-0001",status="reading",startedDate=Library.Today,currentPage=10,totalPages=200,rating=4,notes="Private household note"});
   Change("saveReadingAnnotation",new{readerId=readerOne,copyId="BK-0001",kind="note",text="Private annotation must stay in Carribrary"});
 
-  var issued=Obj(links.IssueCode(readerOne,"https://books.example",store));var code=issued.GetProperty("code").GetString()!;
+  var issued=Obj(links.IssueCode(readerOne,"https://books.example",store,accounts,one.Id));var code=issued.GetProperty("code").GetString()!;
   Bad(()=>links.Claim(code,"http://books.example","FCC",store,accounts));
   var claimed=Obj(links.Claim(code,"https://books.example","Family Command Center",store,accounts));var tokenOne=claimed.GetProperty("token").GetString()!;var linkOne=claimed.GetProperty("linkId").GetString()!;
   Check(tokenOne.Length==43&&links.Resolve(tokenOne)?.ReaderId==readerOne,"claim returns one reader-scoped token");
   Bad(()=>links.Claim(code,"https://books.example","Again",store,accounts),401);
-  var secondCode=Obj(links.IssueCode(readerTwo,"https://books.example",store)).GetProperty("code").GetString()!;
+  var secondCode=Obj(links.IssueCode(readerTwo,"https://books.example",store,accounts,two.Id)).GetProperty("code").GetString()!;
   var claimedTwo=Obj(links.Claim(secondCode,"https://books.example","Friend FCC",store,accounts));var tokenTwo=claimedTwo.GetProperty("token").GetString()!;var linkTwo=claimedTwo.GetProperty("linkId").GetString()!;
   var household=JsonSerializer.Deserialize<ReaderProfile>(Change("addReader",new{name="Household Only"}),Library.Json)!;
-  var householdCode=Obj(links.IssueCode(household.Id,"https://books.example",store)).GetProperty("code").GetString()!;
+  var householdCode=Obj(links.IssueCode(household.Id,"https://books.example",store,accounts)).GetProperty("code").GetString()!;
   var householdClaim=Obj(links.Claim(householdCode,"https://books.example","Household FCC",store,accounts));var householdToken=householdClaim.GetProperty("token").GetString()!;
   Check(links.Resolve(householdToken)?.ReaderId==household.Id,"household profile without an account can claim a code");
-  var householdState=Obj(links.State(links.Resolve(householdToken)!,store,"https://books.example"));
-  Check(householdState.GetProperty("readerName").GetString()=="Household Only"&&householdState.GetProperty("loans").GetArrayLength()==0&&householdState.GetProperty("holds").GetArrayLength()==0,"household link stays scoped to reading only");
-  var a=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example"));
-  var b=Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example"));
-  Check(a.GetProperty("entries").GetArrayLength()==1&&a.GetProperty("entries")[0].GetProperty("title").GetString()=="Matilda","first reader sees only own current loan");
-  Check(b.GetProperty("entries").GetArrayLength()==1&&b.GetProperty("entries")[0].GetProperty("title").GetString()=="Pride and Prejudice","second reader is isolated");
-  Check(a.GetProperty("annualGoal").GetInt32()==12&&a.GetProperty("completedThisYear").GetInt32()==0,"annual goal and completed count are reader-scoped");
-  Check(a.GetProperty("entries")[0].GetProperty("sessions").GetArrayLength()==1,"earlier reading attempts reach the linked app");
-  Check(a.GetProperty("entries")[0].GetProperty("rating").GetInt32()==4,"rating is included");
-  Check(a.GetProperty("loans").GetArrayLength()==1&&a.GetProperty("loans")[0].GetProperty("dueDate").GetString()==dueDate,"current loan reaches the linked app");
-  Check(!a.GetRawText().Contains("Private annotation")&&!a.GetRawText().Contains("Private household note"),"private notes and annotations are not exposed to the linked app");
-  Check(b.GetProperty("annualGoal").GetInt32()==0&&b.GetProperty("loans").GetArrayLength()==1,"second reader does not inherit the first goal");
-  var loanEntry=b.GetProperty("entries")[0];var loanEntryId=loanEntry.GetProperty("entryId").GetString()!;var loanRequest=Guid.NewGuid().ToString("N");
-  var loanWrite=Obj(links.Update(links.Resolve(tokenTwo)!,new(loanEntryId,"BK-0002",25,300,loanEntry.GetProperty("revision").GetInt64(),loanRequest),store));
-  Check(loanWrite.GetProperty("entryId").GetString()!=loanEntryId&&loanWrite.GetProperty("currentPage").GetInt32()==25,"saving a page for a loan creates a real reading entry");
-  var loanTracked=store.Read().State.ReadingEntries.Find(e=>e.ReaderId==readerTwo&&e.CopyId=="BK-0002");
-  Check(loanTracked?.CurrentPage==25,"loan page update is stored in Carribrary's tracker");
-  var loanView=JsonSerializer.SerializeToElement(ReadingAccess.View(store.Read(),readerTwo),Library.Json);
-  Check(loanView.GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==25,"loan page update appears in Carribrary's normal reading view");
-  using(var db=new SqliteConnection("Data Source="+Path.Combine(dir,"reader-links.sqlite"))){db.Open();using var delete=db.CreateCommand();delete.CommandText="DELETE FROM receipts WHERE request=$request";delete.Parameters.AddWithValue("$request",loanRequest);delete.ExecuteNonQuery();}
-  var replayedLoan=Obj(links.Update(links.Resolve(tokenTwo)!,new(loanEntryId,"BK-0002",25,300,loanEntry.GetProperty("revision").GetInt64(),loanRequest),store));
-  Check(replayedLoan.GetProperty("entryId").GetString()==loanWrite.GetProperty("entryId").GetString()&&replayedLoan.GetProperty("revision").GetInt64()==loanWrite.GetProperty("revision").GetInt64(),"lost receipt replay returns the saved reading entry");
+  var householdState=Obj(links.State(links.Resolve(householdToken)!,store,"https://books.example",accounts));
+  Check(householdState.GetProperty("readerName").GetString()=="Household Only"&&householdState.GetProperty("entries").GetArrayLength()==0,"household link stays scoped to reading only");
+  var a=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example",accounts));
+  var b=Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example",accounts));
+  Check(a.GetProperty("entries").GetArrayLength()==1&&a.GetProperty("entries")[0].GetProperty("title").GetString()=="Matilda","first reader sees only own current reading");
+  Check(b.GetProperty("entries").GetArrayLength()==0,"a loan alone is not connected reading");
+  void Keys(JsonElement value,params string[] allowed) =>
+   Check(value.EnumerateObject().Select(p=>p.Name).ToHashSet().SetEquals(allowed),"connected response matches its allowlist");
+  void EntryKeys(JsonElement value) => Keys(value,"entryId","copyId","title","status","currentPage","totalPages","unit","revision");
+  Keys(a,"serverUrl","libraryName","readerId","readerName","entries");
+  EntryKeys(a.GetProperty("entries")[0]);
+  Check(!a.GetRawText().Contains("Private annotation")&&!a.GetRawText().Contains("Private household note"),"private notes and annotations are not exposed");
+  Change("saveReading",new{readerId=readerTwo,copyId="BK-0002",status="reading",startedDate=Library.Today,currentPage=25,totalPages=300});
+  var secondEntry=Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example",accounts)).GetProperty("entries")[0];
+  Check(secondEntry.GetProperty("title").GetString()=="Pride and Prejudice","second reader sees only their own progress");
   var entryOne=a.GetProperty("entries")[0].GetProperty("entryId").GetString()!;var revisionOne=a.GetProperty("entries")[0].GetProperty("revision").GetInt64();
   var request=Guid.NewGuid().ToString("N");
   var write=new ReaderProgressWrite(entryOne,"BK-0001",42,200,revisionOne,request);
-  var first=Obj(links.Update(links.Resolve(tokenOne)!,write,store));Check(first.GetProperty("currentPage").GetInt32()==42&&first.GetProperty("revision").GetInt64()==revisionOne+1,"page update advances revision");
-  var repeated=Obj(links.Update(links.Resolve(tokenOne)!,write,store));Check(repeated.GetProperty("revision").GetInt64()==revisionOne+1,"repeat submission is idempotent");
-  Bad(()=>links.Update(links.Resolve(tokenOne)!,new(entryOne,"BK-0001",90,200,revisionOne,Guid.NewGuid().ToString("N")),store),409);
-  Check(Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example")).GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==42,"stale edit does not overwrite newer progress");
+  var first=Obj(links.Update(links.Resolve(tokenOne)!,write,store,accounts));Check(first.GetProperty("currentPage").GetInt32()==42&&first.GetProperty("revision").GetInt64()==revisionOne+1,"page update advances revision");
+  EntryKeys(first);
+  var repeated=Obj(links.Update(links.Resolve(tokenOne)!,write,store,accounts));EntryKeys(repeated);Check(repeated.GetProperty("revision").GetInt64()==revisionOne+1,"repeat submission is idempotent");
+  Bad(()=>links.Update(links.Resolve(tokenOne)!,new(entryOne,"BK-0001",90,200,revisionOne,Guid.NewGuid().ToString("N")),store,accounts),409);
+  Check(Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example",accounts)).GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==42,"stale edit does not overwrite newer progress");
   var tracked=store.Read().State.ReadingEntries.Find(e=>e.ReaderId==readerOne&&e.CopyId=="BK-0001");
   Check(tracked?.Id==entryOne&&tracked.CurrentPage==42,"linked page update reaches Carribrary's real reading tracker");
   Check(tracked!=null&&tracked.Notes=="Private household note"&&tracked.Sessions.Count==1&&tracked.Annotations.Count==1,"linked page update preserves private notes and history");
@@ -74,45 +68,129 @@ public static class ReaderLinkTests {
   Check(afterUi?.Id==entryOne&&afterUi.CurrentPage==80,"page edit in Carribrary's reading page uses the same tracker");
   Check(afterUi!=null&&afterUi.Notes=="Private household note","page edit in Carribrary's reading page keeps private notes");
   Change("saveReading",new{readerId=readerOne,copyId="BK-0001",status="reading",startedDate=Library.Today,currentPage=120,totalPages=200,rating=4,notes="Private household note"});
-  var fromNormal=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example")).GetProperty("entries")[0];
+  var fromNormal=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example",accounts)).GetProperty("entries")[0];
   Check(fromNormal.GetProperty("currentPage").GetInt32()==120,"normal Carribrary page edit reaches the linked app");
   var normalRevision=fromNormal.GetProperty("revision").GetInt64();
-  var finished=Obj(links.Update(links.Resolve(tokenOne)!,new(entryOne,"BK-0001",200,200,normalRevision,Guid.NewGuid().ToString("N")),store));
+  var finished=Obj(links.Update(links.Resolve(tokenOne)!,new(entryOne,"BK-0001",200,200,normalRevision,Guid.NewGuid().ToString("N")),store,accounts));
   Check(finished.GetProperty("status").GetString()=="finished","link finishes the shared reading entry");
   var finishedEntry=store.Read().State.ReadingEntries.Find(e=>e.ReaderId==readerOne&&e.CopyId=="BK-0001");
   Check(finishedEntry?.Status=="finished"&&finishedEntry.Notes=="Private household note"&&finishedEntry.Sessions.Count==1,"finishing keeps private notes and sessions in Carribrary's tracker");
-  var afterFinish=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example"));
-  Check(afterFinish.GetProperty("completedThisYear").GetInt32()==1,"annual count uses finished Carribrary reading entries");
   var normalFinished=JsonSerializer.SerializeToElement(ReadingAccess.View(store.Read(),readerOne),Library.Json).GetProperty("entries")[0];
   Check(normalFinished.GetProperty("status").GetString()=="finished","finished state appears in Carribrary's normal reading view");
-  var due=Obj(links.State(links.Resolve(tokenOne)!,store,"https://books.example")).GetProperty("entries")[0].GetProperty("dueDate").GetString();Check(due==dueDate,"the reader's real loan due date is preserved");
   Change("updateBook",new{copyId="BK-0001",isbn="9780140328721",title="Matilda",author="Roald Dahl"});
-  var expiryCode=Obj(links.IssueCode(readerOne,"https://books.example",store)).GetProperty("code").GetString()!;
+  var expiryCode=Obj(links.IssueCode(readerOne,"https://books.example",store,accounts,one.Id)).GetProperty("code").GetString()!;
   using(var db=new SqliteConnection("Data Source="+Path.Combine(dir,"reader-links.sqlite"))){db.Open();using var update=db.CreateCommand();update.CommandText="UPDATE link_codes SET expires=0 WHERE used=0";update.ExecuteNonQuery();}
   Bad(()=>links.Claim(expiryCode,"https://books.example","Late",store,accounts),401);
   links.Revoke(readerOne,linkOne);Check(links.Resolve(tokenOne)?.Revoked==1&&links.Resolve(tokenTwo)?.ReaderId==readerTwo,"revocation is per reader link");
-  links.Revoke(household.Id,householdClaim.GetProperty("linkId").GetString()!);Check(links.Resolve(householdToken)?.Revoked==1,"household link revokes");
-  Bad(()=>links.State(links.Resolve(tokenOne)!,store,"https://books.example"),401);
-  Check(Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example")).GetProperty("readerName").GetString()=="Friend Reader","other household-style link stays intact");
-  using(var restarted=new ReaderLinkStore(dir)){Check(restarted.Resolve(tokenTwo)?.ReaderId==readerTwo,"link survives server restart");var persisted=Obj(restarted.State(restarted.Resolve(tokenTwo)!,store,"https://books.example"));Check(persisted.GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==25,"progress persists");}
+  Bad(()=>links.State(links.Resolve(tokenOne)!,store,"https://books.example",accounts),401);
+  Check(Obj(links.State(links.Resolve(tokenTwo)!,store,"https://books.example",accounts)).GetProperty("readerName").GetString()=="Friend Reader","other household-style link stays intact");
+  using(var restarted=new ReaderLinkStore(dir)){Check(restarted.Resolve(tokenTwo)?.ReaderId==readerTwo,"link survives server restart");var persisted=Obj(restarted.State(restarted.Resolve(tokenTwo)!,store,"https://books.example",accounts));Check(persisted.GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==25,"progress persists");}
   Check(!File.ReadAllText(Path.Combine(dir,"reader-links.sqlite")).Contains(tokenTwo),"plaintext token is never stored");
-  var legacyDir=Path.Combine(dir,"legacy-progress");Directory.CreateDirectory(legacyDir);
-  using(var legacyStore=new Store(legacyDir,protection)){
-   JsonElement LegacyChange(string action,object input)=>JsonSerializer.SerializeToElement(legacyStore.Apply(new(action,Obj(input),legacyStore.Read().Revision)),Library.Json).GetProperty("result");
-   LegacyChange("addBook",new{isbn="9780140328721",title="Old Bridge Book",author="Example Author"});
-   var oldReader=JsonSerializer.Deserialize<ReaderProfile>(LegacyChange("addReader",new{name="Old Bridge Reader"}),Library.Json)!;
-   using var legacyLinks=new ReaderLinkStore(legacyDir);
-   using(var db=new SqliteConnection("Data Source="+Path.Combine(legacyDir,"reader-links.sqlite"))){db.Open();using var insert=db.CreateCommand();insert.CommandText="INSERT INTO progress(entry,reader,copy,status,current,total,revision,updated,finished) VALUES($entry,$reader,$copy,$status,$current,$total,7,$updated,$finished)";insert.Parameters.AddWithValue("$entry",Guid.NewGuid().ToString("N"));insert.Parameters.AddWithValue("$reader",oldReader.Id);insert.Parameters.AddWithValue("$copy","BK-0001");insert.Parameters.AddWithValue("$status","reading");insert.Parameters.AddWithValue("$current",55);insert.Parameters.AddWithValue("$total",100);insert.Parameters.AddWithValue("$updated",DateTimeOffset.UtcNow.ToString("O"));insert.Parameters.AddWithValue("$finished","");insert.ExecuteNonQuery();}
-   legacyLinks.Migrate(legacyStore);
-   var migrated=legacyStore.Read().State.ReadingEntries.Find(e=>e.ReaderId==oldReader.Id&&e.CopyId=="BK-0001");
-   Check(migrated?.CurrentPage==55&&migrated.Status=="reading","old bridge page is upgraded to a real reading entry");
-   var legacyView=JsonSerializer.SerializeToElement(ReadingAccess.View(legacyStore.Read(),oldReader.Id),Library.Json);
-   Check(legacyView.GetProperty("entries")[0].GetProperty("currentPage").GetInt32()==55,"upgraded page appears in Carribrary's normal reading view");
-   legacyLinks.Migrate(legacyStore);
-   Check(legacyStore.Read().State.ReadingEntries.Count(e=>e.ReaderId==oldReader.Id)==1,"old bridge upgrade is idempotent");
-   var legacyShelf=JsonSerializer.SerializeToElement(legacyLinks.Shelf(oldReader.Id,legacyStore),Library.Json);
-   Check(migrated!=null&&legacyShelf[0].GetProperty("entryId").GetString()==migrated.Id,"upgraded mirror uses the real reading entry ID");
+  var secondLink=links.Resolve(tokenTwo)!;
+  var pending=Obj(links.IssueCode(readerTwo,"https://books.example",store,accounts,two.Id)).GetProperty("code").GetString()!;
+  var secondWrite=new ReaderProgressWrite(secondEntry.GetProperty("entryId").GetString()!,"BK-0002",30,300,secondEntry.GetProperty("revision").GetInt64(),Guid.NewGuid().ToString("N"));
+  links.Update(secondLink,secondWrite,store,accounts);
+  using var reminders=new Reminders(dir,protection,store,new NoMail());
+  var access=new ReadingAccess(dir,"https://books.example",protection);
+  void DeleteAccount(string accountId,bool eraseInformation){
+   var account=accounts.Get(accountId);
+   var selection=new AccountDeletionInput(accountId,eraseInformation);
+   var preview=store.PreviewAccountDeletion(account,selection,accounts.List());
+   accounts.Delete(selection with{PreviewToken=preview.PreviewToken,Confirmation=preview.Username},store,access,reminders);
   }
-  Console.WriteLine("PASS reader link one-time codes, reader isolation, shared ReadingEntries two-way page edits, idempotency, stale edits, notes privacy, upgrade and revocation");
+  DeleteAccount(two.Id,false);
+  Check(links.Resolve(tokenTwo)==null,"account-only deletion invalidates the connected token");
+  Bad(()=>links.State(secondLink,store,"https://books.example",accounts),401);
+  Bad(()=>links.Update(secondLink,secondWrite,store,accounts),401);
+  Bad(()=>links.Claim(pending,"https://books.example","FCC",store,accounts),401);
+  Bad(()=>links.IssueCode(readerTwo,"https://books.example",store,accounts),401);
+  Check(store.Read().State.Loans.Any(l=>l.BorrowerId=="BR-0002"),"account-only deletion retains loans");
+  Check(Count("progress","reader",readerTwo)==0&&Count("receipts","link",secondLink.Id)==0&&Count("link_codes","reader",readerTwo)==0,"account erasure purges all connected data");
+  using(var restarted=new ReaderLinkStore(dir))
+   Check(restarted.Resolve(tokenTwo)==null,"deleted grant remains invalid after restart");
+
+  var historyCode=Obj(links.IssueCode(readerOne,"https://books.example",store,accounts,one.Id)).GetProperty("code").GetString()!;
+  var historyGrant=Obj(links.Claim(historyCode,"https://books.example","History FCC",store,accounts));
+  var historyToken=historyGrant.GetProperty("token").GetString()!;
+  var historyLink=links.Resolve(historyToken)!;
+  var history=store.PersonalHistory(readerOne,new());
+  store.PersonalAction(readerOne,new("clearHistory",Obj(new HistorySelection(Confirmation:"CLEAR HISTORY",PreviewToken:history.PreviewToken)),history.Revision));
+  Check(links.Resolve(historyToken)==null&&Count("progress","reader",readerOne)==0,"clearing reading history revokes old access and removes mirrored progress");
+  Check(links.Resolve(householdToken)!=null,"cleanup leaves unrelated household data alone");
+
+  var blockCode=Obj(links.IssueCode(readerOne,"https://books.example",store,accounts,one.Id)).GetProperty("code").GetString()!;
+  accounts.Block(one.Id);
+  accounts.Unblock(one.Id);
+  accounts.Approve(new(one.Id),store);
+  Bad(()=>links.Claim(blockCode,"https://books.example","FCC",store,accounts),401);
+  var fullCode=Obj(links.IssueCode(readerOne,"https://books.example",store,accounts,one.Id)).GetProperty("code").GetString()!;
+  Change("returnBook",new{copyId="BK-0001"});
+  DeleteAccount(one.Id,true);
+  Bad(()=>links.Claim(fullCode,"https://books.example","FCC",store,accounts),401);
+  Check(store.Read().State.Readers.All(r=>r.Id!=readerOne),"full deletion removes the profile");
+
+  int Count(string table,string column,string value){
+   using var db=new SqliteConnection("Data Source="+Path.Combine(dir,"reader-links.sqlite"));db.Open();
+   using var cmd=db.CreateCommand();cmd.CommandText=$"SELECT count(*) FROM {table} WHERE {column}=$value";cmd.Parameters.AddWithValue("$value",value);
+   return Convert.ToInt32(cmd.ExecuteScalar());
+  }
+
+  var encrypted=accounts.Register(new("reader.vault",password,"Vault Reader","vault@example.test","unused"));
+  encrypted=accounts.Approve(new(encrypted.Id,CreateBorrower:true),store);
+  Change("saveReading",new{readerId=encrypted.ReaderId,copyId="BK-0001",status="reading",startedDate=Library.Today,currentPage=11,totalPages=200});
+  var vaultCode=Obj(links.IssueCode(encrypted.ReaderId,"https://books.example",store,accounts,encrypted.Id)).GetProperty("code").GetString()!;
+  var vaultToken=Obj(links.Claim(vaultCode,"https://books.example","Vault test",store,accounts)).GetProperty("token").GetString()!;
+  var vaultLink=links.Resolve(vaultToken)!;
+  var vaultEntry=Obj(links.State(vaultLink,store,"https://books.example",accounts)).GetProperty("entries")[0];
+  links.Update(vaultLink,new(vaultEntry.GetProperty("entryId").GetString()!,"BK-0001",12,200,vaultEntry.GetProperty("revision").GetInt64(),Guid.NewGuid().ToString("N")),store,accounts);
+  using var vault=new BorrowerVault(dir);
+  string Bytes(int count)=>Convert.ToBase64String(new byte[count]);
+  var envelope=new VaultEnvelope(1,encrypted.Id,Bytes(16),Bytes(12),Bytes(48),Bytes(12),Bytes(48),Bytes(12),Bytes(16));
+  store.SaveVault(vault,encrypted.Id,encrypted.ReaderId,new(0,envelope,true,store.Read().Revision));
+  Check(vault.Exists(encrypted.Id)&&links.Resolve(vaultToken)==null&&Count("receipts","link",vaultLink.Id)==0&&Count("progress","reader",encrypted.ReaderId)==0,"moving records into the encrypted vault purges the connected copy");
+  var freshCode=Obj(links.IssueCode(encrypted.ReaderId,"https://books.example",store,accounts,encrypted.Id)).GetProperty("code").GetString()!;
+  var freshToken=Obj(links.Claim(freshCode,"https://books.example","Vault test",store,accounts)).GetProperty("token").GetString()!;
+  Check(Obj(links.State(links.Resolve(freshToken)!,store,"https://books.example",accounts)).GetProperty("entries").GetArrayLength()==0,"a new link cannot read migrated vault records");
+
+  var stage=CompleteBackup.Capture(dir,new Settings(),default);
+  try{
+   using var zip=System.IO.Compression.ZipFile.OpenRead(Path.Combine(stage,"snapshot.zip"));
+   var database=zip.GetEntry("data/reader-links.sqlite")??throw new Exception("Missing connected-reading database in snapshot");
+   using var input=database.Open();
+   using var contents=new MemoryStream();input.CopyTo(contents);
+   var bytes=System.Text.Encoding.UTF8.GetString(contents.ToArray());
+   Check(!bytes.Contains(secondLink.Id)&&!bytes.Contains(secondWrite.RequestId),"new complete backup omits erased link and receipt");
+  }finally{Directory.Delete(stage,true);}
+  links.Revoke(household.Id,householdClaim.GetProperty("linkId").GetString()!);
+  Check(links.Resolve(householdToken)?.Revoked==1,"household link revokes");
+  var reassignedCode=Obj(links.IssueCode(household.Id,"https://books.example",store,accounts)).GetProperty("code").GetString()!;
+  var assignee=accounts.Register(new("reader.assignee",password,"New account","new@example.test","unused"));
+  accounts.Approve(new(assignee.Id,ReaderId:household.Id,CreateBorrower:true),store);
+  Bad(()=>links.Claim(reassignedCode,"https://books.example","FCC",store,accounts),401);
+
+  UpgradeLegacyLinks(Path.Combine(dir,"legacy-links"));
+  Console.WriteLine("PASS connected-reading allowlist, reader scope, progress, replay, grant lifecycle, erasure and migration");
+ }
+
+ static void UpgradeLegacyLinks(string dir){
+  Directory.CreateDirectory(dir);
+  using(var db=new SqliteConnection("Data Source="+Path.Combine(dir,"reader-links.sqlite"))){
+   db.Open();using var cmd=db.CreateCommand();
+   cmd.CommandText="""
+    CREATE TABLE links(id TEXT PRIMARY KEY,reader TEXT NOT NULL,label TEXT NOT NULL,token TEXT NOT NULL UNIQUE,created INTEGER NOT NULL,last_used INTEGER NOT NULL DEFAULT 0,revoked INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE receipts(link TEXT NOT NULL,request TEXT NOT NULL,hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(link,request));
+    INSERT INTO links VALUES('old-link','old-reader','Fictional app','unused',0,0,0);
+    INSERT INTO receipts VALUES('old-link','old-request','unused','{"rating":4,"sessions":[]}');
+    """;
+   cmd.ExecuteNonQuery();
+  }
+  using var links=new ReaderLinkStore(dir);
+  Check(links.List("old-reader").Length==0,"unbound legacy grants are removed on upgrade");
+  using var read=new SqliteConnection("Data Source="+Path.Combine(dir,"reader-links.sqlite"));read.Open();
+  using var count=read.CreateCommand();count.CommandText="SELECT count(*) FROM receipts";
+  Check(Convert.ToInt32(count.ExecuteScalar())==0,"legacy response payloads are removed on upgrade");
+ }
+ sealed class NoMail : IReminderSender {
+  public Task Send(ReminderConfiguration configuration,ReminderMail mail,CancellationToken cancellationToken) => throw new InvalidOperationException("Tests do not send mail.");
  }
 }

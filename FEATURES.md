@@ -2,13 +2,13 @@
 
 **A shelf worth sharing.** Carribrary helps a household, church, reading group or small community organize physical books, lend them to people and keep reading together.
 
-Developed by **Chezburber Studios**. This inventory describes **2.0.67-preview source**, checked December 11, 2026. Published server installers are **2.0.67-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.67.md).
+Developed by **Chezburber Studios**. This inventory describes **2.0.68-preview source**, checked December 27, 2026. Published server installers and the signed Android preview APK are **2.0.68-preview**. See [downloads](https://github.com/MadZombie83/Carribrary/releases), [documentation](docs/README.md), [screenshots](SCREENSHOTS.md), and [current source Help](Carribrary-Help-2.0.68.md).
 
 ## 1. One library, several ways to use it
 
 - Free self-hosted server with a complete browser-based librarian dashboard. The optional mobile companion is not required to run or administer the library.
 - Windows installer, Intel/AMD Linux desktop Flatpak, and Raspberry Pi ARM64 DEB for Pi 4/5 running 64-bit Raspberry Pi OS.
-- Optional native Android librarian companion for scanning and administration. Google Play publication is planned; the intended price is a one-time US$15 purchase, subject to the eventual store listing/local pricing. No public APK/AAB download is supplied on GitHub.
+- Optional native Android librarian companion for scanning and administration. Google Play publication is planned; the intended price is a one-time US$15 purchase, subject to the eventual store listing/local pricing. A signed 2.0.68-preview preview APK is published on the GitHub preview release for direct testing; no Play AAB is distributed there.
 - Hosted iPhone/browser librarian companion that can be added to the Home Screen. This is a browser/PWA companion, not an App Store release.
 - Free borrower website/PWA, usable from a library-sharing link on phones, tablets and computers.
 - Home-network operation and optional remote access through HTTPS. The server computer must remain on and reachable.
@@ -198,11 +198,11 @@ The server is **free and source-available proprietary software**, not open sourc
 
 ### Shared HTTPS on Windows
 
-- Either Carribrary or Family Command Center can run Caddy for both apps.
-- A generic app connection records its name, public hostname and loopback web port.
-- Existing hosting roles and the earlier Carribrary-to-FCC route remain configured during an upgrade.
-- Changes require local administrator approval. Private administrative and reserved ports are rejected.
-- The host validates combined Caddy configuration before saving route changes.
+- Shared HTTPS is available only on the main Windows Carribrary server. It is not available on Linux, Flatpak, Raspberry Pi or an additional library.
+- A generic hosted-app connection records its name, public hostname and loopback web port.
+- The Family Command Center shortcut expects FCC on the same PC at its fixed local port 8123. Linux and Pi hosts need their own HTTPS proxy.
+- Hosted public HTTPS addresses depend on Carribrary and its managed Caddy proxy running. Remove a hosted app's route in Carribrary before changing that app's own HTTPS setting.
+- Changes require local administrator approval. Private administrative and reserved ports are rejected. The host validates combined Caddy configuration before saving route changes. Managed Caddy downloads are verified against a pinned release, and the Caddy admin API remains off.
 - Shared HTTPS hosting changes still require the documented restart and real Windows/cellular checks.
 
 - Android 2.0.64 source adds a persistent automatic batch ISBN lookup preference, camera controls outside the bounded preview, and Enter-to-queue support for keyboard scanners. Device acceptance is pending.
@@ -221,3 +221,11 @@ Use the installer version linked at the top of this document; source previews ma
 ## FCC reading source update (2.0.66–2.0.67)
 
 Admin-managed household readers can share current reading without a borrower account. Borrower-linked profiles use the borrower's Account → Connected reading. The link exposes only titles, pages and finished state; ratings, goals, loans, holds, notes, quotes and full history are excluded. One-time codes and per-link revocation remain required.
+
+## Connected reading and shared-hosting source update (2.0.68)
+
+- Connected reading shares tracker progress only: titles marked Reading or Finished, page counts and reading status. To Be Read entries, loans, holds, goals, ratings, notes, quotes and past sessions stay private.
+- Updating removes old connected-app grants and stored link responses; reading progress stays in Carribrary. Create fresh one-time codes to reconnect readers in Family Command Center.
+- Deleting or blocking a borrower account ends connected-app access and invalidates unused linking codes. Clearing completed reading history disconnects the affected reader in Carribrary.
+- Shared HTTPS and the Family Command Center shortcut are Windows-only; the shortcut expects FCC on the same PC at fixed port 8123 and depends on Carribrary's managed Caddy proxy. Same-computer managed-slot recovery needs support; use a verified portable complete backup for a replacement computer.
+- See [release notes](home-library-native/distribution/RELEASE-2.0.68.md), [documentation](docs/README.md) and [Help](Carribrary-Help-2.0.68.md). No 2.0.68 runtime validation record is claimed; the latest completed validation remains 2.0.65.

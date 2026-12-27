@@ -9,6 +9,8 @@ JsonElement Input(object value)=>JsonSerializer.SerializeToElement(value,Library
 try{
  if(args.Contains("--reader-links-only")){ReaderLinkTests.Run(Path.Combine(directory,"reader-links"),protection);return;}
  if(args.Contains("--network-hosting-only")){await NetworkHostingTests.Run(Path.Combine(directory,"hosting"),protection);return;}
+ if(args.Contains("--demo-access-only")){await DemoAccessTests.Run(Path.Combine(directory,"demo-access-http"));return;}
+ if(args.Contains("--setup-script-only")){SetupPublicCatalogTests.Run();return;}
  MobileArtworkTests.Run();
  if(args.Contains("--borrower-dashboard-only")){BorrowerDashboardTests.Run(Path.Combine(directory,"borrower-dashboard"),protection);return;}
  BorrowerDashboardTests.Run(Path.Combine(directory,"borrower-dashboard"),protection);
@@ -127,6 +129,9 @@ try{
 await PortableBackupTests.Run(Path.Combine(directory,"portable-backups-test"));
  CopyIdentityTests.Run(Path.Combine(directory,"copy-identity"),protection);
  LocalAdministratorTests.Run(Path.Combine(directory,"local-admin"),protection);
+ await DemoAccessTests.Run(Path.Combine(directory,"demo-access-http"));
+ SetupPublicCatalogTests.Run();
+ await NetworkHostingTests.Run(Path.Combine(directory,"hosting"),protection);
  AccountSecurityAuditTests.Run(Path.Combine(directory,"account-audit"));
  await RegistrationProtectionTests.Run();
  await RequestIntegrityTests.Run(Path.Combine(directory,"request-integrity"),protection);

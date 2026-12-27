@@ -28,7 +28,9 @@ async function connectFamily({request,openForm,toast}) {
   const detection=saved.supported?await request('/api/shared-https/detect'):{hostname:''};
   openForm('Shared HTTPS',`<form id="shared-https-form">
    <p>Use Carribrary’s existing HTTPS connection for Family Command Center on this Windows PC. Your library keeps its own address.</p>
-   ${!saved.supported?'<p>Open this on the main Carribrary Windows server.</p>':`
+   <p><strong>Family Command Center’s public door depends on this app running.</strong> Carribrary’s Caddy proxy serves FCC’s public HTTPS address. If Carribrary or its managed proxy stops, restarts or updates, FCC’s public address also stops until Carribrary runs again. Carribrary’s own address uses a separate hostname on the same proxy and also depends on Carribrary running.</p>
+   <p>This shortcut is Windows-only and expects Family Command Center on this PC’s fixed local port 8123. Linux, Flatpak and Raspberry Pi hosts are not supported; use the app’s own HTTPS proxy there.</p>
+   ${!saved.supported?'<p>Shared HTTPS is available only on the main Windows Carribrary server, not on this computer or library.</p>':`
    <ol>
     <li><a href="http://localhost:8123/settings/network#shared-https" target="_blank" rel="noopener noreferrer">Open Family Command Center setup</a>. Choose <strong>Join an existing HTTPS host</strong> and save your separate DuckDNS hostname.</li>
     <li>Return here and choose <strong>Find Family Command Center</strong>. Review the address, then select <strong>Connect</strong>.</li>
@@ -83,7 +85,7 @@ async function connectFamily({request,openForm,toast}) {
    }catch(error){status.textContent=error.message;}
   };
   form.querySelector('#check-family-https').onclick=async()=>{try{show(await request('/api/shared-https'));}catch(error){status.textContent=error.message;}};
-  remove.onclick=async()=>{if(!confirm('Disconnect the public Family Command Center address?'))return;try{await apply({hostname:''});}catch(error){status.textContent=error.message;}};
+  remove.onclick=async()=>{if(!confirm('Remove the Family Command Center route from Carribrary? Do this before changing FCC’s own HTTPS setting. FCC’s public address will stop working.'))return;try{await apply({hostname:''});}catch(error){status.textContent=error.message;}};
   show(saved);
  }catch(error){toast(error.message);}
 }
@@ -94,7 +96,7 @@ export async function sharedHttpsSetup(services) {
  try{
   const state=await request('/api/shared-https');
   if(!state.supported){
-   openForm('Shared HTTPS','<form><p>Open Shared HTTPS on the main Windows server.</p></form>',async()=>{});
+   openForm('Shared HTTPS','<form><p>Shared HTTPS is available only on the main Windows Carribrary server. It is not available on Linux, Flatpak, Raspberry Pi or an additional library. The Family Command Center shortcut also expects FCC on fixed local port 8123.</p></form>',async()=>{});
    return;
   }
   if(state.available&&new URLSearchParams(location.search).get('shared-https')==='1'&&new URLSearchParams(location.search).get('join')!=='1'){
@@ -104,10 +106,12 @@ export async function sharedHttpsSetup(services) {
   const routes=state.sites.map(site=>`<li><a href="https://${esc(site.hostname)}" target="_blank" rel="noopener noreferrer">${esc(site.name)}</a>
     · ${esc(site.hostname)} · ${state.liveSites.includes(site.hostname)?'Routing':'Saved'} <button class="secondary" type="button" data-remove-site="${esc(site.hostname)}">Disconnect</button></li>`).join('');
   openForm('Shared HTTPS',`<form id="shared-https-choice">
-   <p>Run two or more apps on this PC with one HTTPS host. Give each app its own public hostname and keep the router rules for the app that already serves HTTPS.</p>
+   <p>Run two or more apps on this Windows PC with one HTTPS host. Give each app its own public hostname and keep the router rules for the app that already serves HTTPS.</p>
+   <p><strong>Hosted apps’ public doors depend on Carribrary running.</strong> If Carribrary or its Caddy proxy stops, restarts or updates, every public app address hosted here — including Family Command Center’s public door — also stops until Carribrary runs again. Disconnect order: remove the app’s route here first, then change that app’s own HTTPS setting. Family Command Center’s shortcut expects FCC on fixed local port 8123.</p>
    <p id="shared-choice-status" role="status"></p><p class="form-error" role="alert"></p>
    ${state.canJoin?`<section><h3>Join an existing HTTPS host</h3>
     <p>Use this if another app already serves HTTPS. Carribrary will use the public address below and keep its local dashboard private.</p>
+    <p><strong>Carribrary’s public address then depends on that host app running.</strong> If the host app or its proxy stops, restarts or updates, Carribrary’s public address also stops. To leave, remove Carribrary’s route in the host app first, then choose Leave shared HTTPS here.</p>
     <label>Carribrary public hostname<input name="joined" value="${esc(state.joinedHostname)}" placeholder="mybooks.duckdns.org" maxlength="253" autocomplete="off"></label>
     <label>DuckDNS token (optional)<input type="password" name="token" autocomplete="new-password" maxlength="200"></label>
     <p>${state.joinedTokenConfigured?'A token is saved. Leave this blank to keep it.':'Leave blank if a router or another updater handles this name.'}</p>
@@ -127,6 +131,7 @@ export async function sharedHttpsSetup(services) {
     <p>Choose the app’s intended public web port and set up its sign-in before connecting. Point the new hostname to the same public IP.</p>
     <button type="submit" ${state.available?'':'disabled'}>Add app</button>
     <details ${state.hostname?'open':''}><summary>Family Command Center setup shortcut</summary>
+    <p>Windows only. Expects Family Command Center on fixed local port 8123.</p>
     ${state.hostname?`<p>Saved address: <strong>${esc(state.hostname)}</strong></p>`:''}
     <button class="secondary" type="button" data-family>Open Family Command Center connection</button></details>
    </section>`}
@@ -158,7 +163,7 @@ export async function sharedHttpsSetup(services) {
    note.textContent=result.httpsStatus;
   });
   form.querySelectorAll('[data-remove-site]').forEach(button=>button.onclick=async()=>{
-   if(!confirm('Disconnect this public app address?'))return;
+   if(!confirm('Remove this app’s public route from Carribrary? Do this before changing the app’s own HTTPS setting. Its public address will stop working.'))return;
    try{await send('/sites',{remove:button.dataset.removeSite});await sharedHttpsSetup(services);}
    catch(error){note.textContent=error.message;}
   });

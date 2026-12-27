@@ -15,7 +15,7 @@ public static class ReaderLinkEndpoints {
   app.MapPost("/account/reader-link/code",(JsonElement input,HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
    var account=AccountEndpoints.Account(c,accounts);var reader=BorrowerAccounts.ApprovedReader(account,store);
-   return Results.Json(links.IssueCode(reader,Origin(),store),Library.Json);
+   return Results.Json(links.IssueCode(reader,Origin(),store,accounts,account.Id),Library.Json);
   }).RequireRateLimiting("personal-reading");
   app.MapGet("/account/reader-links",(HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
@@ -31,7 +31,7 @@ public static class ReaderLinkEndpoints {
   app.MapPost("/account/reader-link/progress",(JsonElement input,HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
    var account=AccountEndpoints.Account(c,accounts);var reader=BorrowerAccounts.ApprovedReader(account,store);
-   return Results.Json(links.ReaderProgress(reader,Field(input,"entryId"),Number(input,"currentPage"),Number(input,"totalPages"),Long(input,"expectedRevision"),store),Library.Json);
+   return Results.Json(accounts.WithActiveAccount(account.Id,store,approved=>links.ReaderProgress(approved.ReaderId,Field(input,"entryId"),Number(input,"currentPage"),Number(input,"totalPages"),Long(input,"expectedRevision"),store)),Library.Json);
   }).RequireRateLimiting("personal-reading");
   app.MapPost("/reader-link/claim",(JsonElement input,HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
@@ -39,17 +39,17 @@ public static class ReaderLinkEndpoints {
   }).RequireRateLimiting("account-login");
   app.MapGet("/reader-link/state",(HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
-   var link=BearerLink(c);return Results.Json(links.State(link,store,Origin()),Library.Json);
+   var link=BearerLink(c);return Results.Json(links.State(link,store,Origin(),accounts),Library.Json);
   }).RequireRateLimiting("personal-reading");
   app.MapPost("/reader-link/revoke",(HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
-   links.RevokeSelf(BearerLink(c));return Results.Json(new{revoked=true},Library.Json);
+   var link=BearerLink(c);links.Revoke(link.ReaderId,link.Id);return Results.Json(new{revoked=true},Library.Json);
   }).RequireRateLimiting("personal-reading");
   app.MapPost("/reader-link/progress",(JsonElement input,HttpContext c)=>{
    if(!Public(c))return Results.NotFound();
    var link=BearerLink(c);
    var write=new ReaderProgressWrite(Field(input,"entryId"),Field(input,"copyId"),Number(input,"currentPage"),Number(input,"totalPages"),Long(input,"expectedRevision"),Field(input,"requestId"));
-   return Results.Json(links.Update(link,write,store),Library.Json);
+   return Results.Json(links.Update(link,write,store,accounts),Library.Json);
   }).RequireRateLimiting("personal-reading");
   // Household profiles have no borrower account. An admin or paired phone can
   // issue the same one-time code from the reader profile. Borrower-linked
@@ -70,7 +70,7 @@ public static class ReaderLinkEndpoints {
     if(!Allowed(c))return Results.NotFound();
     Household(readerId);
     if(settings.PublicCatalogOrigin=="")throw new LibraryError("Configure public HTTPS sharing first, then create a Family Command Center code.");
-    return Results.Json(links.IssueCode(readerId,settings.PublicCatalogOrigin,store),Library.Json);
+    return Results.Json(links.IssueCode(readerId,settings.PublicCatalogOrigin,store,accounts),Library.Json);
    }).RequireRateLimiting("personal-reading");
    app.MapPost(prefix+"/readers/{readerId}/fcc-links/revoke",(string readerId,JsonElement input,HttpContext c)=>{
     if(!Allowed(c))return Results.NotFound();

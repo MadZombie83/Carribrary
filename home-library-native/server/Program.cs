@@ -52,13 +52,13 @@ builder.Services.AddSingleton<IPushTransport,WebPushTransport>();
 builder.Services.AddSingleton(sp=>new PushNotifications(data,settings.PublicCatalogOrigin,sp.GetRequiredService<IDataProtectionProvider>(),sp.GetRequiredService<IPushTransport>(),sp.GetRequiredService<Store>(),sp.GetRequiredService<BorrowerAccounts>(),sp.GetRequiredService<BrowserAdmins>(),sp.GetRequiredService<PurchaseSuggestions>()));if(!settings.RecoveryRehearsal&&!settings.RecoveryReviewRequired)builder.Services.AddHostedService<PushWorker>();
 builder.Services.AddHttpClient("registration-verification",client=>client.Timeout=TimeSpan.FromSeconds(8)).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
 builder.Services.AddSingleton(sp=>new RegistrationProtection(sp.GetRequiredService<IHttpClientFactory>().CreateClient("registration-verification"),builder.Configuration["BorrowerSecurity:TurnstileSiteKey"]??"",builder.Configuration["BorrowerSecurity:TurnstileSecretKey"]??"",settings.PublicCatalogOrigin));
-builder.Services.AddSingleton(sp=>new BorrowerAccounts(data));
+builder.Services.AddSingleton(sp=>new BorrowerAccounts(data,sp.GetRequiredService<ReaderLinkStore>()));
 builder.Services.AddSingleton(sp=>new ReaderLinkStore(data));
 builder.Services.AddSingleton(sp=>new PurchaseSuggestions(data,sp.GetRequiredService<IDataProtectionProvider>()));
 builder.Services.AddSingleton(sp=>new PatronCards(data,sp.GetRequiredService<IDataProtectionProvider>(),settings.RecoveryReviewRequired));
 builder.Services.AddSingleton(sp=>new BorrowerVault(data));
-builder.Services.AddSingleton(sp=>new Store(data,sp.GetRequiredService<IDataProtectionProvider>()));
-builder.Services.AddSingleton(sp=>new Identity(data,sp.GetRequiredService<IDataProtectionProvider>(),args.Contains("--prepare-windows-identity")));builder.Services.AddSingleton(settings);
+builder.Services.AddSingleton(sp=>new Store(data,sp.GetRequiredService<IDataProtectionProvider>(),sp.GetRequiredService<ReaderLinkStore>()));
+builder.Services.AddSingleton(sp=>new Identity(data,sp.GetRequiredService<IDataProtectionProvider>(),args.Contains("--prepare-windows-identity"),(Environment.GetEnvironmentVariable("CARRIBRARY_DEMO_CODE")??"").Trim()!=""));builder.Services.AddSingleton(settings);
 builder.Services.AddHttpClient("public-connection",client=>client.Timeout=TimeSpan.FromMinutes(4)).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=true,UseCookies=false});
 builder.Services.AddHttpClient("public-connection-private",client=>client.Timeout=TimeSpan.FromSeconds(15)).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
 builder.Services.AddSingleton(sp=>new PublicConnection(data,settings,sp.GetRequiredService<IDataProtectionProvider>(),sp.GetRequiredService<IHttpClientFactory>().CreateClient("public-connection"),sp.GetRequiredService<IHttpClientFactory>().CreateClient("public-connection-private"),()=>sp.GetRequiredService<NetworkHosting>().Routes()));
@@ -99,7 +99,6 @@ var localAdministrators=app.Services.GetRequiredService<LocalAdministrators>();
 identityHolder=app.Services.GetRequiredService<Identity>();appGateway=app.Services.GetRequiredService<NetworkGateway>();var store=app.Services.GetRequiredService<Store>();
 if(settings.GatewayPort>0)_ = appGateway.Certificate;
 if(newLibrary&&settings.InitialLibraryName!="")store.Apply(new("setLibraryName",JsonSerializer.SerializeToElement(new{libraryName=NetworkHosting.Name(settings.InitialLibraryName)},Library.Json),store.Read().Revision));
-if(!settings.RecoveryRehearsal&&!settings.RecoveryReviewRequired)app.Services.GetRequiredService<ReaderLinkStore>().Migrate(store);
 store.Changed+=app.Services.GetRequiredService<LibraryInsights>().Observe;foreach(var deleted in app.Services.GetRequiredService<BorrowerAccounts>().PendingVaultDeletes())try{app.Services.GetRequiredService<BorrowerVault>().Delete(deleted);app.Services.GetRequiredService<BorrowerAccounts>().CompleteVaultDelete(deleted);}catch(Microsoft.Data.Sqlite.SqliteException){app.Logger.LogWarning("Encrypted-vault cleanup is pending. Check storage permissions and restart the server.");}
 if(args.Contains("--prepare-network-gateway")){_ = appGateway.Certificate;WindowsHostingReadiness.Mark(Path.Combine(data,"network-gateway-ready-"+app.Services.GetRequiredService<NetworkHosting>().Join.Id));Console.WriteLine("Private library connection certificate prepared.");return;}
 if(args.Contains("--prepare-windows-identity")){Console.WriteLine("Windows HTTPS identity prepared for the Carribrary service.");return;}
@@ -165,9 +164,12 @@ app.Use(async(context,next)=>{
    var companionToken=context.Request.Headers[LocalAdministrators.CompanionHeader].ToString();
    // Revalidate the existing paired-browser credential on the inner proxy request,
    // including reused connections and the interval after outer proxy authorization.
-   var paired=path.StartsWith("/api/",StringComparison.Ordinal)&&companionToken!=""&&app.Services.GetRequiredService<BrowserAdmins>().Resolve(companionToken)!=null;
+   var pairedBrowser=path.StartsWith("/api/",StringComparison.Ordinal)&&companionToken!=""?app.Services.GetRequiredService<BrowserAdmins>().Resolve(companionToken):null;
+   var paired=pairedBrowser!=null;
    var signedIn=localAdministrators.Authorized(context.Request.Cookies[LocalAdminEndpoints.Cookie(settings)]);
    context.Items["Carribrary.AdminAuthorized"]=signedIn||paired;
+   context.Items["Carribrary.PairedBrowser"]=pairedBrowser;
+   context.Items["Carribrary.LocalAdminSignedIn"]=signedIn;
    if(!authenticationRoute&&!loginAsset&&!signedIn&&!paired){
     if(path.StartsWith("/api/",StringComparison.Ordinal)){context.Response.StatusCode=401;await context.Response.WriteAsJsonAsync(new{error="Sign in as the local administrator."});}
     else context.Response.Redirect("/login"+(context.Request.Query["stop"]=="1"?"?stop=1":context.Request.Query["shared-https"]=="1"?"?shared-https=1":context.Request.Query["public-setup"]=="1"?"?public-setup=1":""));
@@ -185,7 +187,8 @@ app.Use(async(context,next)=>{
   }else if(context.Connection.LocalPort==settings.PhonePort){
    if(!context.Request.IsHttps){context.Response.StatusCode=403;return;}
    if(context.Request.Path!="/mobile/pair"){
-    var cert=await context.Connection.GetClientCertificateAsync();if(identityHolder.Approved(cert)==null){context.Response.StatusCode=401;await context.Response.WriteAsJsonAsync(new{error="This phone is not paired or has been revoked."});return;}
+    var cert=await context.Connection.GetClientCertificateAsync();var device=identityHolder.Approved(cert);if(device==null){context.Response.StatusCode=401;await context.Response.WriteAsJsonAsync(new{error="This phone is not paired or has been revoked."});return;}
+    context.Items["Carribrary.PhoneDevice"]=device;
    }
    if(!context.Request.Path.StartsWithSegments("/mobile")){context.Response.StatusCode=404;return;}
   }else{context.Response.StatusCode=403;return;}
@@ -205,6 +208,9 @@ app.Use(async(context,next)=>{
 });
 bool Admin(HttpContext c)=>c.Connection.LocalPort==settings.AdminPort&&c.Items["Carribrary.AdminAuthorized"] is true;
 bool Mobile(HttpContext c)=>c.Connection.LocalPort==settings.PhonePort;
+var browserAdmins=app.Services.GetRequiredService<BrowserAdmins>();
+bool PairingIsDemo(HttpContext c)=>c.Items["Carribrary.PairedBrowser"] is BrowserAdmin {Demo:true}&&c.Items["Carribrary.LocalAdminSignedIn"] is not true;
+bool MobileAdmin(HttpContext c)=>Mobile(c)&&CompanionEndpoints.AllowsMobileAdmin(c.Items["Carribrary.PhoneDevice"] as Device,browserAdmins.DemoEnabled);
 app.MapGet("/api/backup/portable",(HttpContext c,PortableBackups backups)=>Admin(c)?Results.Json(backups.Status(),Library.Json):Results.NotFound());
 app.MapPost("/api/backup/portable",(PortableBackupSetup input,HttpContext c,PortableBackups backups)=>{if(!Admin(c))return Results.NotFound();backups.Configure(input);return Results.Json(backups.Status(),Library.Json);});
 app.MapPost("/api/backup/portable/run",async(PortableRunInput input,HttpContext c,PortableBackups backups)=>{if(!Admin(c))return Results.NotFound();var created=await backups.Run(true,c.RequestAborted,input.RequestId);return Results.Json(new{created,status=backups.Status()},Library.Json);});
@@ -233,7 +239,7 @@ app.MapGet("/mobile/receipts/{copyId}",(string copyId,HttpContext c)=>Mobile(c)?
 app.MapGet("/api/sharing",(Sharing sharing,HttpContext c)=>Admin(c)?Results.Json(sharing.Status()):Results.NotFound());
 app.MapPost("/api/sharing",(JsonElement req,Sharing sharing,HttpContext c)=>Admin(c)?Results.Json(sharing.Change(req.GetProperty("action").GetString()??"")):Results.NotFound());
 app.MapGet("/api/devices",(HttpContext c)=>Admin(c)?Results.Json(identityHolder.Devices().Select(d=>new{d.Id,d.Name,d.Issued,d.Revoked})):Results.NotFound());
-app.MapPost("/api/devices/pair",(JsonElement req,HttpContext c)=>Admin(c)?Results.Json(identityHolder.StartPair(req.GetProperty("serverUrl").GetString()??"")):Results.NotFound());
+app.MapPost("/api/devices/pair",(JsonElement req,HttpContext c)=>Admin(c)?Results.Json(identityHolder.StartPair(req.GetProperty("serverUrl").GetString()??"",PairingIsDemo(c))):Results.NotFound());
 app.MapPost("/api/devices/revoke",(JsonElement req,HttpContext c)=>{if(!Admin(c))return Results.NotFound();identityHolder.Revoke(req.GetProperty("deviceId").GetString()??"");return Results.Ok(new{revoked=true});});
 app.MapPost("/api/desktop/stop",(HttpContext c)=>{if(!Admin(c)||!DesktopSession.IsFlatpak)return Results.NotFound();_ = Task.Run(async()=>{await Task.Delay(300);app.Lifetime.StopApplication();});return Results.Ok(new{stopping=true});});
 bool ConnectionAdmin(HttpContext c)=>Admin(c)&&c.Connection.LocalPort==settings.AdminPort&&localAdministrators.Authorized(c.Request.Cookies[LocalAdminEndpoints.Cookie(settings)]);
@@ -281,7 +287,7 @@ app.MapPost("/mobile/action",(ActionRequest req,HttpContext c)=>{if(!Mobile(c))r
 app.MapGet("/mobile/sharing",(Sharing sharing,HttpContext c)=>Mobile(c)?Results.Json(sharing.Status()):Results.NotFound());
 app.MapPost("/mobile/sharing",(JsonElement req,Sharing sharing,HttpContext c)=>{if(!Mobile(c))return Results.NotFound();if(!req.TryGetProperty("action",out var action)||action.ValueKind!=JsonValueKind.String)throw new LibraryError("Select a sharing action.");return Results.Json(sharing.Change(action.GetString()??""));});
 app.MapGet("/mobile/devices",(HttpContext c)=>Mobile(c)?Results.Json(new{devices=identityHolder.Devices().Select(d=>new{d.Id,d.Name,d.Issued,d.Revoked}),currentDeviceId=identityHolder.Approved(c.Connection.ClientCertificate)?.Id}):Results.NotFound());
-app.MapPost("/mobile/devices/pair",(JsonElement req,HttpContext c)=>Mobile(c)?Results.Json(identityHolder.StartPair(req.GetProperty("serverUrl").GetString()??"")):Results.NotFound());
+app.MapPost("/mobile/devices/pair",(JsonElement req,HttpContext c)=>Mobile(c)?Results.Json(identityHolder.StartPair(req.GetProperty("serverUrl").GetString()??"",c.Items["Carribrary.PhoneDevice"] is Device {Demo:true})):Results.NotFound());
 app.MapPost("/mobile/devices/revoke",(JsonElement req,HttpContext c)=>{if(!Mobile(c))return Results.NotFound();identityHolder.Revoke(req.GetProperty("deviceId").GetString()??"");return Results.Ok(new{revoked=true});});
 app.MapPost("/mobile/pair",(EnrollRequest req,HttpContext c)=>Mobile(c)?Results.Json(identityHolder.Enroll(req),Library.Json):Results.NotFound()).RequireRateLimiting("pair");
 foreach(var prefix in new[]{"/api","/mobile"})app.MapGet(prefix+"/books/{copyId}/about",async(string copyId,HttpContext c,BookAbout about)=>{if(!(prefix=="/api"?Admin(c):Mobile(c)))return Results.NotFound();var book=store.Read().State.Books.Find(b=>b.Id==copyId);return book==null?Results.NotFound():Results.Json(await about.Find(book,c.RequestAborted),Library.Json);});
@@ -313,9 +319,9 @@ app.MapGet("/reading/{**leaf}",(string? leaf,HttpContext c)=>{
 DataControlsEndpoints.Map(app,settings,store,Admin,Mobile);
 CatalogBatch.Map(app,store,Admin,Mobile);
 LibraryInsights.Map(app,settings,store,Admin,Mobile);
-AccountEndpoints.Map(app,settings,store,Admin,Mobile,app.Services.GetRequiredService<ReaderLinkStore>());VaultEndpoints.Map(app,settings,store);ReaderLinkEndpoints.Map(app,settings,store,app.Services.GetRequiredService<BorrowerAccounts>(),app.Services.GetRequiredService<ReaderLinkStore>(),Admin,Mobile);
-LocalAdminEndpoints.Map(app,settings,Admin,Mobile);
-CompanionEndpoints.Map(app,settings,store,Admin,Mobile);
+AccountEndpoints.Map(app,settings,store,Admin,Mobile);VaultEndpoints.Map(app,settings,store);ReaderLinkEndpoints.Map(app,settings,store,app.Services.GetRequiredService<BorrowerAccounts>(),app.Services.GetRequiredService<ReaderLinkStore>(),Admin,Mobile);
+LocalAdminEndpoints.Map(app,settings,Admin,MobileAdmin);
+CompanionEndpoints.Map(app,settings,store,Admin,MobileAdmin);
 PushEndpoints.Map(app,settings,Admin);
 app.Use(async(c,next)=>{await next();if(c.Request.Method!="GET"||c.Response.StatusCode!=200||c.Connection.LocalPort!=settings.CatalogPort||c.Request.Headers["DNT"]=="1"||c.Request.Headers["Sec-GPC"]=="1")return;var path=c.Request.Path.Value??"";var insights=c.RequestServices.GetRequiredService<LibraryInsights>();try{var catalog=System.Text.RegularExpressions.Regex.IsMatch(path,@"^/s/[^/]+/$");if(path=="/"||path=="/account/"||catalog)insights.Record("visits");if(catalog)insights.Record("catalogViews");}catch(IOException){}catch(UnauthorizedAccessException){} });
 app.MapGet("/robots.txt",(HttpContext c)=>c.Connection.LocalPort==settings.CatalogPort?Results.Text("User-agent: *\nDisallow: /\n"):Results.NotFound());

@@ -1,6 +1,8 @@
-# Play Store preparation — Carribrary 2.0.53
+# Play Store preparation — Carribrary 2.0.68-preview
 
-Owner/publisher checklist, not librarian Help or production approval. Features are frozen. Current source validation is in `../distribution/VALIDATION-2.0.53.md`; the old validation file in this folder records earlier builds only.
+Owner/publisher checklist, not librarian Help or production approval. Features are frozen. No 2.0.68 validation record is published yet; `../distribution/VALIDATION-2.0.65.md` is the latest completed record. The old validation file in this folder records earlier builds only.
+
+Public documentation is in `../../docs/`.
 
 ## Prepare an account and test build
 
@@ -13,7 +15,7 @@ Owner/publisher checklist, not librarian Help or production approval. Features a
 ## Before production review
 
 - Owner's intended model: optional Android librarian companion for a one-time USD15 fee; free self-hosted server and free borrower access. Configure pricing/payment through the owner account. Do not accidentally publish a planned paid app as permanently free.
-- Use only the dedicated public support email `chezburbermerch@gmail.com`; do not expose a personal email in listings, policies, commits or screenshots. Final publisher/business identity still needs owner confirmation.
+- Use only the dedicated public support email `chezburbermerch@gmail.com`; do not expose a personal email in listings, policies, commits or screenshots. Public publisher identity is **Chezburber Studios**. Confirm seller, tax and payment details in the Console.
 - Finalize STORE-LISTING, privacy and Data safety drafts against actual behavior, ML Kit/Android dependencies, self-hosted data handling and current Play forms. Publish real HTTPS policy, support and account-deletion information. Draft local files are not public URLs.
 - Resolve reviewer access using REVIEW-ACCESS.md. A ten-minute pairing code or personal household library is not reliable standing review access. Do not weaken pairing or add a demo/review feature under the freeze without explicit owner approval.
 - Run TEST-PLAN.md on real hardware, including updates, native alerts, camera/PWA, 16KB compatibility and remote access. Source compile tests are not install tests.

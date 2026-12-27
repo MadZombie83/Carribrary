@@ -44,7 +44,10 @@ if only in ['all','flatpak']:
  copy(root/'LICENSE.txt',flat/'files/share/doc/home-library/LICENSE.txt')
  copy(root/'THIRD-PARTY-NOTICES.txt',flat/'files/share/doc/home-library/THIRD-PARTY-NOTICES.txt')
  tree(root/'licenses',flat/'files/share/doc/home-library/licenses')
- (flat/'metadata').write_text(f'[Application]\nname={app_id}\nruntime=org.freedesktop.Platform/x86_64/25.08\nsdk=org.freedesktop.Sdk/x86_64/25.08\ncommand=home-library\n\n[Context]\nshared=network;\n\n[Environment]\nDOTNET_CLI_TELEMETRY_OPTOUT=1\n')
+ demo_code=os.environ.get('DEMO_CODE','').strip()
+ if demo_code and (len(demo_code)!=43 or any(c in demo_code for c in '\r\n')):raise SystemExit('DEMO_CODE must be 43 characters and one line.')
+ environment='DOTNET_CLI_TELEMETRY_OPTOUT=1\n'+(f'CARRIBRARY_DEMO_CODE={demo_code}\n' if demo_code else '')
+ (flat/'metadata').write_text(f'[Application]\nname={app_id}\nruntime=org.freedesktop.Platform/x86_64/25.08\nsdk=org.freedesktop.Sdk/x86_64/25.08\ncommand=home-library\n\n[Context]\nshared=network;\n\n[Environment]\n{environment}')
 if only in ['all','pi']:
  # Pi: a self-contained ARM64 server managed by systemd.
  deb=stage/'pi'

@@ -1,17 +1,19 @@
-# Distribution and licensing — Carribrary 2.0.53
+# Distribution and licensing — Carribrary 2.0.68-preview
+
+Inventory note: the exact dependency inventory below was recorded for 2.0.53. Re-resolve and re-inspect the final 2.0.68-preview packages before release. No dependency change is assumed.
 
 Developer/publisher display name: **Chezburber Studios**.
 Approved public support contact: **chezburbermerch@gmail.com**.
 
 ## Normal user path
 
-- Free Windows, Linux Flatpak and Pi ARM64 server installers: official `MadZombie83/Carribrary` GitHub Releases, once published for the recommended release.
+- Free Windows, Linux Flatpak and Pi ARM64 server installers: official `MadZombie83/Carribrary` GitHub Releases; 2.0.68-preview is published there.
 - Optional paid Android librarian companion: Google Play, planned one-time US$15 with regional price/tax shown by Google Play. Public listing is not yet live. Invited testers use their supplied test path.
 - Borrowers: free shared-link browser/PWA. They do not need the paid companion.
 - iPhone librarians: hosted Safari companion/PWA.
 - Source code: optional inspection/developer/private-build path, separate from normal installation. GitHub's automatic Source code ZIP is not an installer and cannot be removed from a normal tagged release; release descriptions should lead with the three server installer assets, not the source download.
 
-Do not invent a Play listing URL or imply that private GitHub downloads are accessible to the public. Before publication, set actual public download/policy/deletion URLs and verify access in a signed-out browser. Do not publish Android APK/AAB assets by default; release AAB goes privately to Play Console. Check Play App Signing and the test-to-store update path before migrating tester phones.
+Do not invent a Play listing URL or imply that a Play release exists before publication. Before publication, set actual public download/policy/deletion URLs and verify access in a signed-out browser. The public 2.0.68-preview GitHub release publishes the signed preview APK for testing; the Play AAB stays private and goes to Play Console. Check Play App Signing and the test-to-store update path before migrating tester phones.
 
 ## Chosen model
 
@@ -36,6 +38,6 @@ Full .NET, ASP.NET and Windows Desktop runtime license/third-party notice files 
 3. Verify official Caddy's separately downloaded binary and upstream third-party notices. Caddy is not bundled here, but its distribution/installation path still needs the applicable notices.
 4. Review Google ML Kit/Android SDK/Books terms and disclosures, book-cover/content rights and attribution, and optional provider terms. A user's own API key is not a waiver of provider terms.
 5. Verify Android Play App Signing, upgrade compatibility, store declarations, reviewer access, actual screenshots and the public privacy/account-deletion URLs. Do not claim submission or approval from this metadata update.
-6. Keep the repository private until the owner deliberately makes it public. Use only the approved public contact; commit authors use GitHub noreply. No personal email, API keys, signing keys or live library data belong in release assets.
+6. The repository and 2.0.68-preview preview are public. Keep the Play AAB, signing keys, API keys and live library data private. Use only the approved public contact; commit authors use GitHub noreply. No personal email, API keys, signing keys or live library data belong in release assets.
 
 Features remain frozen. Documentation, legal metadata and distribution corrections do not authorize new product features.

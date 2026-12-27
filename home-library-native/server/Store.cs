@@ -6,8 +6,11 @@ using System.Text.Json;
 namespace HomeLibrary;
 public sealed partial class Store:IDisposable {
  public event Action<LibraryState,LibraryState>? Changed;
- readonly SqliteConnection db;readonly object gate=new();readonly string directory;readonly IDataProtector protector;
- public Store(string directory,IDataProtectionProvider protection){this.directory=directory;Directory.CreateDirectory(directory);Directory.CreateDirectory(Path.Combine(directory,"backups"));protector=protection.CreateProtector("HomeLibrary.Backup.v1");
+ readonly SqliteConnection db;readonly object gate;readonly ReaderLinkStore? connectedReading;readonly string directory;readonly IDataProtector protector;
+ public Store(string directory,IDataProtectionProvider protection,ReaderLinkStore? connectedReading=null){
+ // Library changes and reader-link cleanup share the same lock. The link
+ // database commits erasure before the authoritative reading data can change.
+ this.connectedReading=connectedReading;gate=connectedReading?.Gate??new object();this.directory=directory;Directory.CreateDirectory(directory);Directory.CreateDirectory(Path.Combine(directory,"backups"));protector=protection.CreateProtector("HomeLibrary.Backup.v1");
  db=new SqliteConnection($"Data Source={Path.Combine(directory,"library.sqlite")}");db.Open();Run("PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS library(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY,hash TEXT NOT NULL,result TEXT NOT NULL);");
  using var cmd=db.CreateCommand();cmd.CommandText="INSERT OR IGNORE INTO library VALUES(1,0,$data)";cmd.Parameters.AddWithValue("$data",JsonSerializer.Serialize(new LibraryState{Version=3,CirculationVersion=1},Library.Json));cmd.ExecuteNonQuery();UpgradeCopyIdentity();UpgradeCirculation();UpgradeCatalogV4();UpgradeThemeArtworkV5();UpgradeReadingV6();UpgradeSelfServiceV7();Read();}
  void UpgradeCopyIdentity(){lock(gate){
@@ -84,12 +87,41 @@ public sealed partial class Store:IDisposable {
  if(request.RequestId!=null){using var receipt=db.CreateCommand();receipt.CommandText="SELECT hash,result FROM receipts WHERE id=$id";receipt.Parameters.AddWithValue("$id",request.RequestId);using var r=receipt.ExecuteReader();if(r.Read()){if(r.GetString(0)!=hash)throw new LibraryError("Request ID was already used for a different change.");var result=JsonSerializer.Deserialize<JsonElement>(r.GetString(1));r.Close();Run("COMMIT");return new{state=current.State,revision=current.Revision,result};}}
  if(current.Revision!=request.Revision)throw new LibraryError("Someone else changed the library. Refresh and review the form before trying again.",409);
  var prior=Changed==null?null:Clone(current.State);var next=current.State;object actionResult;
+ // Capture identities before Library.Apply mutates this snapshot.
+ var previousReaders=connectedReading!=null&&request.Action is ("renameReader" or "removeReader" or "removeBorrower")
+  ?next.Readers.ToDictionary(r=>r.Id,r=>r.BorrowerId):null;
+ var historyOwners=connectedReading!=null&&request.Action=="clearHistory"
+  ?next.ReadingEntries.Select(e=>(e.Id,e.ReaderId,Sessions:e.Sessions.Select(s=>s.Id).ToArray())).ToArray():null;
+ ReadingEntry? previousEntry=null;
+ if(connectedReading!=null&&request.Action is ("removeReading" or "saveReading")&&
+    request.Input.TryGetProperty("readerId",out var readerField)&&readerField.ValueKind==JsonValueKind.String&&
+    request.Input.TryGetProperty("copyId",out var copyField)&&copyField.ValueKind==JsonValueKind.String){
+  var readerId=readerField.GetString();
+  var copy=Library.Copy(copyField.GetString()??"");
+  previousEntry=next.ReadingEntries.Find(e=>e.ReaderId==readerId&&e.CopyId==copy&&e.Status is ("reading" or "finished"));
+ }
  if(request.Action=="restore"){
   next=JsonSerializer.Deserialize<LibraryState>(request.Input,Library.Json)??throw new LibraryError("Invalid backup.");CopyIdentity.Migrate(next);next.Version=7;foreach(var b in next.Borrowers)if(b.BorrowerUid=="")b.BorrowerUid=Guid.NewGuid().ToString("N");CirculationPolicy.Migrate(next);Library.Validate(next);Backup(current.State,$"before-restore-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-r{current.Revision}");actionResult=new{restored=true};
  }else if(special!=null)actionResult=special(next);
  else if(request.Action=="clearHistory"){var input=JsonSerializer.Deserialize<Dictionary<string,JsonElement>>(request.Input.GetRawText(),Library.Json)!;input["serverRevision"]=JsonSerializer.SerializeToElement(current.Revision);actionResult=Library.Apply(next,request.Action,JsonSerializer.SerializeToElement(input,Library.Json));}
  else {if(request.Action=="addBooksBatch")Backup(current.State,$"before-batch-{DateTime.UtcNow:yyyyMMdd-HHmmssfff}-r{current.Revision}");actionResult=Library.Apply(next,request.Action,request.Input);}
  Library.Validate(next);var daily="daily-"+Library.Today;if(actionResult is not HistoryClearResult&&!File.Exists(Path.Combine(directory,"backups",daily+".hlbackup"))){Backup(current.State,daily);PruneRoutineBackups("daily",7);}
+ if(connectedReading!=null){
+  if(request.Action=="restore")connectedReading.PurgeAll();
+  if(previousReaders!=null)
+   foreach(var (id,borrower) in previousReaders)
+    if(!next.Readers.Any(r=>r.Id==id&&r.BorrowerId==borrower)||
+       request.Action=="removeBorrower"&&borrower!=""&&next.Borrowers.Any(b=>b.Id==borrower&&b.Archived)&&
+       request.Input.GetProperty("borrowerId").GetString()==borrower)
+     connectedReading.PurgeReader(id);
+  if(historyOwners!=null&&actionResult is HistoryClearResult history){
+   var erased=history.ErasedIds.ToHashSet();
+   foreach(var id in historyOwners.Where(e=>erased.Contains(e.Id)||e.Sessions.Any(erased.Contains)).Select(e=>e.ReaderId).Distinct())
+    connectedReading.PurgeReader(id);
+  }
+  if(previousEntry!=null&&!next.ReadingEntries.Any(e=>e.Id==previousEntry.Id&&e.Status is ("reading" or "finished")))
+   connectedReading.ForgetEntry(previousEntry.ReaderId,previousEntry.Id);
+ }
  if(actionResult is HistoryClearResult cleared)foreach(var id in PersonalReceipts(cleared.ErasedIds.ToHashSet())){using var remove=db.CreateCommand();remove.CommandText="DELETE FROM receipts WHERE id=$id";remove.Parameters.AddWithValue("$id",id);remove.ExecuteNonQuery();}
  using var update=db.CreateCommand();update.CommandText="UPDATE library SET revision=revision+1,data=$data WHERE id=1";update.Parameters.AddWithValue("$data",JsonSerializer.Serialize(next,Library.Json));update.ExecuteNonQuery();
  if(request.RequestId!=null){using var receipt=db.CreateCommand();receipt.CommandText="INSERT INTO receipts VALUES($id,$hash,$result)";receipt.Parameters.AddWithValue("$id",request.RequestId);receipt.Parameters.AddWithValue("$hash",hash);receipt.Parameters.AddWithValue("$result",JsonSerializer.Serialize(actionResult,Library.Json));receipt.ExecuteNonQuery();}
